@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs" role="tablist" aria-label="Settings sections">
+  <button class="tab" role="tab" data-tab="models" aria-controls="s-models" id="t-models"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg>Models</button>
+  <button class="tab" role="tab" data-tab="index" aria-controls="s-index" id="t-index"><svg class="icon icon-sm"><use href="#i-db"/></svg>Index &amp; retrieval</button>
+  <button class="tab" role="tab" data-tab="appearance" aria-controls="s-appearance" id="t-appearance"><svg class="icon icon-sm"><use href="#i-palette"/></svg>Appearance</button>
+  <button class="tab" role="tab" data-tab="account" aria-controls="s-account" id="t-account"><svg class="icon icon-sm"><use href="#i-user"/></svg>Account</button>
+</div>
+
+<form id="settings-form" autocomplete="off">
+<section id="s-models" role="tabpanel" aria-labelledby="t-models" class="hidden">
+  <div class="card card-pad">
+    <h2>Default generation model</h2>
+    <p class="small muted" style="margin:4px 0 14px">Used for answers unless a project chooses its own. Each project can override provider and model.</p>
+    <div class="form-grid">
+      <div class="field"><label class="label" for="llm_provider">Provider</label>
+        <select class="select" id="llm_provider" name="llm_provider"><option value="ollama">Ollama (local)</option><option value="openai">OpenAI (ChatGPT)</option><option value="anthropic">Anthropic (Claude)</option></select></div>
+    </div>
+  </div>
+  <div class="grid grid-3 section">
+    <div class="card card-pad">
+      <div class="row"><h3>Ollama</h3><span class="spacer"></span><span class="badge" data-test-result="ollama_llm">not tested</span></div>
+      <div class="field" style="margin-top:12px"><label class="label" for="ollama_url">Server URL</label><input class="input" id="ollama_url" name="ollama_url" placeholder="http://192.168.1.10:11434"></div>
+      <div class="field"><label class="label" for="ollama_model">Chat model</label><input class="input" id="ollama_model" name="ollama_model" list="ollama-models" placeholder="llama3.2"><datalist id="ollama-models"></datalist></div>
+      <button type="button" class="btn btn-sm" data-test="ollama_llm" style="margin-top:12px">Test</button>
+    </div>
+    <div class="card card-pad">
+      <div class="row"><h3>OpenAI</h3><span class="spacer"></span><span class="badge" data-test-result="openai">not tested</span></div>
+      <div class="field" style="margin-top:12px"><label class="label" for="openai_api_key">API key</label><input class="input" id="openai_api_key" name="openai_api_key" type="password" placeholder="sk-…"></div>
+      <div class="field"><label class="label" for="openai_model">Model</label><input class="input" id="openai_model" name="openai_model" placeholder="gpt-5-mini"></div>
+      <div class="field"><label class="label" for="openai_base_url">Base URL <span class="faint">(OpenAI-compatible)</span></label><input class="input" id="openai_base_url" name="openai_base_url"></div>
+      <button type="button" class="btn btn-sm" data-test="openai" style="margin-top:12px">Test</button>
+    </div>
+    <div class="card card-pad">
+      <div class="row"><h3>Anthropic</h3><span class="spacer"></span><span class="badge" data-test-result="anthropic">not tested</span></div>
+      <div class="field" style="margin-top:12px"><label class="label" for="anthropic_api_key">API key</label><input class="input" id="anthropic_api_key" name="anthropic_api_key" type="password" placeholder="sk-ant-…"></div>
+      <div class="field"><label class="label" for="anthropic_model">Model</label><input class="input" id="anthropic_model" name="anthropic_model" list="claude-models" placeholder="claude-sonnet-5-5">
+        <datalist id="claude-models"><option value="claude-sonnet-5-5"><option value="claude-opus-5-5"><option value="claude-haiku-5-5"></datalist></div>
+      <button type="button" class="btn btn-sm" data-test="anthropic" style="margin-top:12px">Test</button>
+    </div>
+  </div>
+  <div class="card card-pad section">
+    <h2>Answer style</h2>
+    <div class="form-grid" style="margin-top:12px">
+      <div class="field"><label class="label" for="temperature">Temperature</label><input class="input" id="temperature" name="temperature" type="number" step="0.1" min="0" max="2"><span class="hint">Lower is more factual. Ignored by OpenAI reasoning models.</span></div>
+      <div class="field"><label class="label" for="max_answer_tokens">Max answer tokens</label><input class="input" id="max_answer_tokens" name="max_answer_tokens" type="number" min="100" max="16000"></div>
+    </div>
+  </div>
+  <div class="card card-pad section">
+    <h2>Images</h2>
+    <p class="small muted" style="margin:4px 0 14px">By default a vision-capable model transcribes text in images and describes charts or photos. Offline Tesseract OCR is available in images built with <code>WITH_OCR=true</code> (<span id="ocr-state">checking…</span>).</p>
+    <div class="form-grid">
+      <div class="field"><label class="label" for="image_mode">Image reading</label>
+        <select class="select" id="image_mode" name="image_mode"><option value="auto">Automatic (OCR if installed, else vision)</option><option value="vision">Vision model</option><option value="ocr">Tesseract OCR</option></select></div>
+      <div class="field"><label class="label" for="vision_provider">Vision provider</label>
+        <select class="select" id="vision_provider" name="vision_provider"><option value="">Same as default provider</option><option value="ollama">Ollama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select></div>
+      <div class="field"><label class="label" for="vision_model">Vision model <span class="faint">(empty = provider default)</span></label>
+        <input class="input" id="vision_model" name="vision_model" placeholder="e.g. llama3.2-vision, gpt-5-mini, claude-haiku-5-5"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-index" role="tabpanel" aria-labelledby="t-index" class="hidden">
+  <div id="reindex-banner" class="alert warn hidden" role="alert" style="margin-bottom:16px"><svg class="icon"><use href="#i-alert"/></svg>
+    <div class="body"><strong>Re-index required.</strong> <span id="reindex-text"></span></div>
+    <button type="button" class="btn btn-sm" data-action="reindex">Re-index now</button></div>
+  <div class="grid grid-2">
+    <div class="card card-pad">
+      <div class="row"><h3>Embeddings (Ollama)</h3><span class="spacer"></span><span class="badge" data-test-result="embedding">not tested</span></div>
+      <p class="small muted" style="margin:4px 0 12px">Embeddings always run on your Ollama server. Changing the model requires a re-index.</p>
+      <div class="field"><label class="label" for="embedding_model">Embedding model</label><input class="input" id="embedding_model" name="embedding_model" list="ollama-models" placeholder="nomic-embed-text"></div>
+      <p class="small faint" style="margin:10px 0 0">Indexed with: <span id="idx-model">–</span> · vector size <span id="idx-size">–</span></p>
+      <button type="button" class="btn btn-sm" data-test="embedding" style="margin-top:12px">Test embedding</button>
+    </div>
+    <div class="card card-pad">
+      <div class="row"><h3>Vector store (Qdrant)</h3><span class="spacer"></span><span class="badge" data-test-result="qdrant">not tested</span></div>
+      <div class="field" style="margin-top:12px"><label class="label" for="qdrant_url">Qdrant URL</label><input class="input" id="qdrant_url" name="qdrant_url" placeholder="http://qdrant:6333"></div>
+      <div class="field"><label class="label" for="qdrant_api_key">API key <span class="faint">(optional)</span></label><input class="input" id="qdrant_api_key" name="qdrant_api_key" type="password"></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn btn-sm" data-test="qdrant">Test</button>
+        <button type="button" class="btn btn-sm" data-action="retry-embed">Retry pending embeddings</button>
+        <button type="button" class="btn btn-sm btn-danger" data-action="reindex">Rebuild index</button></div>
+    </div>
+  </div>
+  <div class="card card-pad section">
+    <h2>Chunking &amp; retrieval</h2>
+    <p class="small muted" style="margin:4px 0 14px">New chunk settings apply to documents indexed or re-indexed afterwards.</p>
+    <div class="form-grid">
+      <div class="field"><label class="label" for="chunk_size">Chunk size (tokens)</label><input class="input" id="chunk_size" name="chunk_size" type="number" min="200" max="2000"><span class="hint">Recommended 500–800.</span></div>
+      <div class="field"><label class="label" for="chunk_overlap">Overlap (tokens)</label><input class="input" id="chunk_overlap" name="chunk_overlap" type="number" min="0" max="400"></div>
+      <div class="field"><label class="label" for="top_k">Sources per answer</label><input class="input" id="top_k" name="top_k" type="number" min="1" max="30"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-appearance" role="tabpanel" aria-labelledby="t-appearance" class="hidden">
+  <div class="card card-pad">
+    <h2>Theme</h2><p class="small muted" style="margin:4px 0 14px">Saved to your account and applied on every device.</p>
+    <div class="swatches" id="theme-picker">
+      {% for key, label in themes %}
+      <button type="button" class="swatch" data-theme-choice="{{ key }}" aria-pressed="{{ 'true' if key == theme else 'false' }}">
+        <span class="preview theme-prev-{{ key }}"><i></i><i></i></span><span class="name">{{ label }}</span></button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card card-pad section">
+    <h2>Font</h2><p class="small muted" style="margin:4px 0 14px">All fonts are bundled with the app; nothing is loaded from the internet.</p>
+    <div class="grid grid-auto" id="font-picker">
+      {% for key, label in fonts %}
+      <button type="button" class="font-opt" data-font-choice="{{ key }}" aria-pressed="{{ 'true' if key == font else 'false' }}">
+        <div class="sample font-sample-{{ key }}">Aa Bb 123</div><div class="small muted">{{ label }}</div></button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="s-account" role="tabpanel" aria-labelledby="t-account" class="hidden">
+  <div class="grid grid-2">
+    <div class="card card-pad"><h2>Sign-in</h2><p class="small muted" style="margin:4px 0 14px">Signed in as <strong>{{ user.username }}</strong>.</p>
+      <a class="btn" href="{{ base }}/account/password"><svg class="icon"><use href="#i-key"/></svg>Change username or password</a></div>
+    <div class="card card-pad"><h2>Updates</h2>
+      <label class="check" style="margin-top:12px"><input type="checkbox" name="update_check"> Check GitHub for new releases (shows a small notice)</label></div>
+  </div>
+</section>
+
+<div class="form-actions" id="save-bar"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/settings.js?v={{ version }}"></script>{% endblock %}

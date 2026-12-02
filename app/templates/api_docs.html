@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card card-pad">
+    <h2>DocRag REST API</h2>
+    <p class="small muted" style="margin:6px 0 10px">Base URL <code id="api-base-url"></code> · OpenAPI spec: <a href="{{ base }}/api/openapi.json">/api/openapi.json</a></p>
+    <p class="small">Authenticate with <code>Authorization: Bearer &lt;token&gt;</code>. Create tokens under <a href="{{ base }}/tokens">API tokens</a>. Read tokens may only use <code>GET</code>.</p>
+  </div>
+  <div class="card card-pad">
+    <h3>Example</h3>
+<pre><code id="api-example"></code></pre>
+  </div>
+</div>
+<div class="section" id="endpoints"><span class="spinner"></span></div>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/apidocs.js?v={{ version }}"></script>{% endblock %}

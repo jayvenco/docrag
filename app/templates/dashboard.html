@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block actions %}
+<button class="btn btn-primary" data-action="new-project"><svg class="icon"><use href="#i-plus"/></svg><span class="hide-mobile">New project</span></button>
+{% endblock %}
+{% block content %}
+<div id="reindex-banner" class="alert warn hidden" role="alert" style="margin-bottom:16px">
+  <svg class="icon"><use href="#i-alert"/></svg>
+  <div class="body"><strong>Re-index required.</strong> <span id="reindex-text"></span></div>
+  <button class="btn btn-sm" data-action="reindex">Re-index now</button>
+</div>
+
+<section class="hero">
+  <h1>Hello, {{ user.username }} <span aria-hidden="true">👋</span></h1>
+  <p class="lead">Create a project, add documents or connect an archive, then ask questions. Every answer links back to the exact passages it came from.</p>
+  <div class="row row-wrap" style="margin-top:14px">
+    <button class="btn btn-primary" data-action="new-project"><svg class="icon"><use href="#i-plus"/></svg>New project</button>
+    <a class="btn" href="{{ base }}/settings"><svg class="icon"><use href="#i-cpu"/></svg>Model settings</a>
+  </div>
+</section>
+
+<div class="grid grid-4 section" id="stats">
+  <div class="card stat"><div class="k"><svg class="icon icon-sm"><use href="#i-folder"/></svg>Projects</div><div class="v" data-stat="projects">–</div></div>
+  <div class="card stat"><div class="k"><svg class="icon icon-sm"><use href="#i-file"/></svg>Documents</div><div class="v" data-stat="documents">–</div></div>
+  <div class="card stat"><div class="k"><svg class="icon icon-sm"><use href="#i-list"/></svg>Chunks</div><div class="v" data-stat="chunks">–</div></div>
+  <div class="card stat"><div class="k"><svg class="icon icon-sm"><use href="#i-refresh"/></svg>Indexing queue</div><div class="v" data-stat="queue">–</div></div>
+</div>
+
+<div class="grid grid-3 section">
+  <div class="card card-pad"><div class="row"><svg class="icon"><use href="#i-db"/></svg><h3>Vector store</h3><span class="spacer"></span><span class="badge" id="st-qdrant">checking</span></div>
+    <p class="small muted" style="margin:8px 0 0" id="st-qdrant-d">Qdrant</p></div>
+  <div class="card card-pad"><div class="row"><svg class="icon"><use href="#i-server"/></svg><h3>Embeddings</h3><span class="spacer"></span><span class="badge" id="st-ollama">checking</span></div>
+    <p class="small muted" style="margin:8px 0 0" id="st-ollama-d">Ollama</p></div>
+  <div class="card card-pad"><div class="row"><svg class="icon"><use href="#i-sparkles"/></svg><h3>Answers</h3><span class="spacer"></span><span class="badge brand" id="st-llm">–</span></div>
+    <p class="small muted" style="margin:8px 0 0" id="st-llm-d">Generation model</p></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><h2>Projects</h2></div>
+  <div class="grid grid-auto" id="project-grid">
+    <div class="card card-pad"><span class="spinner"></span></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/dashboard.js?v={{ version }}"></script>{% endblock %}

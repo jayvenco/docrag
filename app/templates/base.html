@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}" data-font="{{ font }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="base" content="{{ base }}">
+  <meta name="theme-color" content="#0f766e">
+  <title>{% if title %}{{ title }} · {% endif %}DocRag</title>
+  <link rel="icon" href="{{ base }}/static/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="{{ base }}/static/pwa/icon-192.png">
+  <link rel="manifest" href="{{ base }}/manifest.webmanifest">
+  <link rel="stylesheet" href="{{ base }}/static/css/fonts.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ base }}/static/css/app.css?v={{ version }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% include "_icons.html" %}
+{% block body %}
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="shell" id="shell">
+  <aside class="rail" id="rail" aria-label="Main navigation">
+    <a class="brand" href="{{ base }}/">
+      <img src="{{ base }}/static/img/logo.svg" alt="" width="30" height="30">
+      <span class="brand-name">Doc<span>Rag</span></span>
+    </a>
+    <nav class="rail-nav">
+      <a class="nav-item" href="{{ base }}/" {% if page == 'dashboard' %}aria-current="page"{% endif %}>
+        <svg class="icon"><use href="#i-home"/></svg><span class="label">Dashboard</span></a>
+      <div class="nav-group">
+        <div class="nav-label">Projects
+          <button class="btn btn-ghost btn-icon btn-sm" data-action="new-project" title="New project (N)" aria-label="New project">
+            <svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+        </div>
+        {% for p in nav_projects %}
+        <a class="nav-item" href="{{ base }}/projects/{{ p.id }}" {% if page == 'project-' ~ p.id %}aria-current="page"{% endif %}>
+          <span class="dot" style="background: {{ p.color }}"></span><span class="label">{{ p.name }}</span></a>
+        {% else %}
+        <p class="small faint" style="padding: 4px 10px">No projects yet.</p>
+        {% endfor %}
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">System</div>
+        <a class="nav-item" href="{{ base }}/settings" {% if page == 'settings' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-settings"/></svg><span class="label">Settings</span></a>
+        <a class="nav-item" href="{{ base }}/backups" {% if page == 'backups' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-archive"/></svg><span class="label">Backups</span></a>
+        <a class="nav-item" href="{{ base }}/tokens" {% if page == 'tokens' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-key"/></svg><span class="label">API tokens</span></a>
+        <a class="nav-item" href="{{ base }}/api/docs" {% if page == 'apidocs' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-book"/></svg><span class="label">API docs</span></a>
+        <a class="nav-item" href="{{ base }}/logs" {% if page == 'logs' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-list"/></svg><span class="label">Logs</span></a>
+        <a class="nav-item" href="{{ base }}/about" {% if page == 'about' %}aria-current="page"{% endif %}>
+          <svg class="icon"><use href="#i-info"/></svg><span class="label">About</span>
+          {% if update.available %}<span class="badge info plain">update</span>{% endif %}</a>
+      </div>
+    </nav>
+    <div class="rail-foot">
+      <button class="btn btn-ghost btn-icon btn-sm" data-action="cycle-theme" title="Switch theme (T)" aria-label="Switch theme">
+        <svg class="icon"><use href="#i-palette"/></svg></button>
+      <button class="btn btn-ghost btn-icon btn-sm" data-action="shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <svg class="icon"><use href="#i-keyboard"/></svg></button>
+      <form method="post" action="{{ base }}/logout">
+        <button class="btn btn-ghost btn-icon btn-sm" title="Sign out" aria-label="Sign out"><svg class="icon"><use href="#i-logout"/></svg></button>
+      </form>
+      <span class="version">v{{ version }}</span>
+    </div>
+  </aside>
+  <div class="scrim" data-action="close-nav"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-btn" data-action="open-nav" aria-label="Open navigation"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <h1>{% block heading %}{{ title }}{% endblock %}</h1>
+      <div class="spacer"></div>
+      {% if update.available %}<a class="update-pill hide-mobile" href="{{ base }}/about">Update available: v{{ update.latest }}</a>{% endif %}
+      {% block actions %}{% endblock %}
+    </header>
+    <main class="content" id="content" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<dialog id="dlg-new-project" aria-labelledby="dlg-new-project-title">
+  <form method="dialog" id="form-new-project">
+    <div class="dialog-head"><h2 id="dlg-new-project-title">New project</h2>
+      <button class="btn btn-ghost btn-icon btn-sm" value="cancel" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="field"><label class="label" for="np-name">Name</label>
+        <input class="input" id="np-name" name="name" required maxlength="120" placeholder="e.g. Contracts 2026"></div>
+      <div class="field"><label class="label" for="np-desc">Description <span class="faint">(optional)</span></label>
+        <textarea class="textarea" id="np-desc" name="description" maxlength="4000" rows="3" placeholder="What is in this project?"></textarea></div>
+      <div class="field"><span class="label">Color</span>
+        <div class="row row-wrap" id="np-colors"></div></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn btn-primary" value="ok">Create project</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-shortcuts" aria-labelledby="dlg-shortcuts-title">
+  <div class="dialog-head"><h2 id="dlg-shortcuts-title">Keyboard shortcuts</h2>
+    <button class="btn btn-ghost btn-icon btn-sm" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body">
+    <table class="table">
+      <tr><td><kbd>/</kbd></td><td>Focus the question box or search</td></tr>
+      <tr><td><kbd>N</kbd></td><td>New project</td></tr>
+      <tr><td><kbd>U</kbd></td><td>Upload documents (in a project)</td></tr>
+      <tr><td><kbd>G</kbd> <kbd>D</kbd></td><td>Go to dashboard</td></tr>
+      <tr><td><kbd>G</kbd> <kbd>S</kbd></td><td>Go to settings</td></tr>
+      <tr><td><kbd>G</kbd> <kbd>B</kbd></td><td>Go to backups</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Switch to the next theme</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Send question / new line</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Show this help</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close dialogs</td></tr>
+    </table>
+  </div>
+</dialog>
+{% endblock %}
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="{{ base }}/static/js/app.js?v={{ version }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

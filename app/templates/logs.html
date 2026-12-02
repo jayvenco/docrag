@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-head">
+    <label for="log-q" class="sr-only">Filter</label><input class="input" id="log-q" placeholder="Filter text…" style="max-width:260px;height:32px">
+    <label for="log-level" class="sr-only">Level</label>
+    <select class="select" id="log-level" style="width:auto;height:32px"><option value="">All levels</option><option value="INFO">Info+</option><option value="WARNING">Warnings+</option><option value="ERROR">Errors</option></select>
+    <label class="check small"><input type="checkbox" id="log-auto"> Auto-refresh</label>
+    <span class="spacer"></span>
+    <button class="btn btn-sm" data-action="refresh-logs"><svg class="icon icon-sm"><use href="#i-refresh"/></svg>Refresh</button>
+  </div>
+  <div class="table-wrap"><table class="table log-table"><thead><tr><th>Time</th><th>Level</th><th class="hide-mobile">Source</th><th>Message</th></tr></thead><tbody id="log-body"></tbody></table></div>
+</div>
+<p class="small faint" style="margin-top:12px">Logs are written as JSON to stdout and to <code>/app/data/logs/docrag.log</code> (rotated at 2 MB, 3 files kept).</p>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/logs.js?v={{ version }}"></script>{% endblock %}

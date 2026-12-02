@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="hero">
+    <div class="row"><img src="{{ base }}/static/img/logo.svg" alt="" width="52" height="52" style="border-radius:14px">
+      <div><h1 style="margin:0">DocRag</h1><p class="muted" style="margin:0">Version {{ version }}</p></div></div>
+    <p class="lead" style="margin-top:14px">Self-hosted document analysis and retrieval-augmented chat. Hybrid search over your files, answers with sources, local or cloud models.</p>
+    <div class="row row-wrap"><a class="btn" href="https://github.com/jayvenco/docrag" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn" href="{{ base }}/api/docs">API docs</a></div>
+  </section>
+  <div class="card card-pad">
+    <h2>Updates</h2>
+    <div id="update-box" style="margin-top:12px">
+      {% if not update.enabled %}<p class="muted">Update check is disabled (Settings → Account).</p>
+      {% elif update.available %}<div class="alert info"><svg class="icon"><use href="#i-info"/></svg><div class="body"><strong>Version {{ update.latest }} is available.</strong> On Unraid: Docker tab → <em>Force update</em> on the DocRag container. Your data stays in <code>/app/data</code>.</div></div>
+      {% elif update.latest %}<p class="muted">You are running the latest release ({{ update.latest }}).</p>
+      {% else %}<p class="muted">Not checked yet.</p>{% endif %}
+    </div>
+    <button class="btn btn-sm" data-action="check-updates" style="margin-top:12px"><svg class="icon icon-sm"><use href="#i-refresh"/></svg>Check now</button>
+  </div>
+</div>
+<div class="card card-pad section">
+  <h2>Changelog</h2>
+  <div class="changelog" id="changelog" data-md>{{ changelog }}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/markdown.js?v={{ version }}"></script><script src="{{ base }}/static/js/about.js?v={{ version }}"></script>{% endblock %}

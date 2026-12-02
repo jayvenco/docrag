@@ -1,0 +1,41 @@
+# DocRag + Qdrant. Start with:  docker compose up -d --build   →  http://localhost:4949
+# On Unraid the data paths are typically /mnt/user/appdata/docrag/{data,qdrant}.
+services:
+  docrag:
+    build: .
+    image: ghcr.io/jayvenco/docrag:latest
+    container_name: docrag
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-4949}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      # Point this at your Ollama server (embeddings, optional local chat models):
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      TZ: ${TZ:-Etc/UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${DATA_PATH:-./data}:/app/data
+      # Optional: a document archive mounted read-only, then add it in a project as folder /app/archive
+      # - /mnt/user/Documents:/app/archive:ro
+    depends_on:
+      - qdrant
+    stop_grace_period: 20s
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: docrag-qdrant
+    restart: unless-stopped
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - ${QDRANT_PATH:-./qdrant_storage}:/qdrant/storage
+    # Not published by default; uncomment to reach the Qdrant dashboard on :6333
+    # ports:
+    #   - "6333:6333"

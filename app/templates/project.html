@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block heading %}<span class="dot" style="width:12px;height:12px;border-radius:4px;background:{{ project.color }};display:inline-block"></span><span class="truncate">{{ project.name }}</span>{% endblock %}
+{% block actions %}
+<span class="badge hide-mobile" id="model-badge" title="Generation model for this project">–</span>
+{% endblock %}
+{% block content %}
+<div id="project-root" data-project-id="{{ project.id }}">
+  <div class="tabs" role="tablist" aria-label="Project sections">
+    <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" data-tab="chat"><svg class="icon icon-sm"><use href="#i-chat"/></svg>Chat</button>
+    <button class="tab" role="tab" id="tab-documents" aria-controls="panel-documents" data-tab="documents"><svg class="icon icon-sm"><use href="#i-file"/></svg>Documents <span class="count" id="doc-count">0</span></button>
+    <button class="tab" role="tab" id="tab-search" aria-controls="panel-search" data-tab="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>Search</button>
+    <button class="tab" role="tab" id="tab-sources" aria-controls="panel-sources" data-tab="sources"><svg class="icon icon-sm"><use href="#i-share"/></svg>Archives <span class="count" id="src-count">0</span></button>
+    <button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" data-tab="settings"><svg class="icon icon-sm"><use href="#i-settings"/></svg>Project settings</button>
+  </div>
+
+  <!-- Chat -->
+  <section id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" class="chat hidden">
+    <div class="card conv-list">
+      <div class="card-head" style="padding:10px 12px"><h2 style="flex:1">Conversations</h2>
+        <button class="btn btn-sm" data-action="new-chat" title="New conversation"><svg class="icon icon-sm"><use href="#i-plus"/></svg>New</button></div>
+      <div class="list" id="conv-list"></div>
+    </div>
+    <div class="card chat-main">
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <label for="question" class="sr-only">Your question</label>
+        <textarea class="textarea" id="question" rows="1" placeholder="Ask anything about this project's documents…" maxlength="8000" required></textarea>
+        <button class="btn btn-primary btn-icon" id="send-btn" aria-label="Send" style="height:44px;width:44px"><svg class="icon"><use href="#i-send"/></svg></button>
+      </form>
+      <div class="composer-hint"><span><kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span><span class="spacer"></span><span id="chat-mode"></span></div>
+    </div>
+  </section>
+
+  <!-- Documents -->
+  <section id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="hidden">
+    <div class="grid grid-2">
+      <label class="dropzone" id="dropzone" for="file-input">
+        <svg class="icon"><use href="#i-upload"/></svg>
+        <div><strong>Drop files here</strong> or click to browse</div>
+        <div class="small">PDF, Word (.docx/.doc), CSV, Markdown, text and images (OCR)</div>
+        <input type="file" id="file-input" multiple class="sr-only" accept=".pdf,.docx,.doc,.csv,.tsv,.md,.markdown,.txt,.text,.log,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp">
+        <div class="progress hidden" id="upload-progress" style="margin-top:12px"><span></span></div>
+      </label>
+      <form class="card card-pad" id="url-form">
+        <h3 class="row"><svg class="icon"><use href="#i-link"/></svg>Add a web page</h3>
+        <p class="small muted" style="margin:6px 0 12px">The page text is fetched once and indexed. Re-index to refresh it.</p>
+        <div class="input-group"><label for="url-input" class="sr-only">URL</label>
+          <input class="input" id="url-input" type="url" placeholder="https://example.com/article" required>
+          <button class="btn btn-primary">Add</button></div>
+      </form>
+    </div>
+    <div class="card section">
+      <div class="card-head">
+        <h2>Documents</h2><span class="spacer"></span>
+        <label for="doc-filter" class="sr-only">Filter documents</label>
+        <input class="input" id="doc-filter" placeholder="Filter by name…" style="max-width:220px;height:32px">
+        <label for="doc-status" class="sr-only">Status</label>
+        <select class="select" id="doc-status" style="width:auto;height:32px">
+          <option value="">All</option><option value="indexed">Indexed</option><option value="pending">Pending</option>
+          <option value="processing">Processing</option><option value="error">Errors</option></select>
+        <button class="btn btn-sm btn-ghost" data-action="refresh-docs" title="Refresh"><svg class="icon icon-sm"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="table-wrap"><table class="table" id="doc-table">
+        <thead><tr><th>Name</th><th class="hide-mobile">Origin</th><th>Status</th><th class="hide-mobile">Chunks</th><th class="hide-mobile">Size</th><th class="hide-mobile">Added</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody></tbody></table></div>
+      <div id="doc-empty" class="empty hidden"><svg class="icon"><use href="#i-file"/></svg><h3>No documents yet</h3><p>Upload files, add a web page, or connect an archive.</p></div>
+    </div>
+  </section>
+
+  <!-- Search -->
+  <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" class="hidden">
+    <form class="card card-pad" id="search-form">
+      <div class="input-group"><label for="search-input" class="sr-only">Search</label>
+        <input class="input" id="search-input" placeholder="Hybrid search: keywords + meaning" required>
+        <button class="btn btn-primary"><svg class="icon"><use href="#i-search"/></svg>Search</button></div>
+      <p class="hint" style="margin:8px 0 0">Combines exact keyword matches (BM25) with semantic vector similarity, merged by reciprocal rank fusion.</p>
+    </form>
+    <div id="search-results" class="section"></div>
+  </section>
+
+  <!-- Sources -->
+  <section id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="hidden">
+    <div class="alert info" style="margin-bottom:16px"><svg class="icon"><use href="#i-info"/></svg>
+      <div class="body"><strong>Tip:</strong> the lightest and most reliable way to index an SMB/NAS archive is to map the share into the container
+      (e.g. Unraid <code>/mnt/user/Documents</code> → <code>/app/archive</code>, read-only) and add it here as a <em>folder</em>.
+      A direct SMB connection works too when the share lives on another machine.</div></div>
+    <div class="section-head"><h2>Archives</h2><span class="spacer"></span>
+      <button class="btn btn-primary" data-action="add-source"><svg class="icon"><use href="#i-plus"/></svg>Add archive</button></div>
+    <div class="grid grid-auto" id="source-list"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" class="hidden">
+    <form class="card card-pad" id="project-form" style="max-width:820px">
+      <div class="form-grid">
+        <div class="field"><label class="label" for="pf-name">Name</label><input class="input" id="pf-name" name="name" required maxlength="120"></div>
+        <div class="field"><span class="label">Color</span><div class="row row-wrap" id="pf-colors"></div></div>
+        <div class="field full"><label class="label" for="pf-desc">Description</label><textarea class="textarea" id="pf-desc" name="description" rows="2" maxlength="4000"></textarea></div>
+        <div class="field"><label class="label" for="pf-provider">Generation model provider</label>
+          <select class="select" id="pf-provider" name="llm_provider"><option value="">Global default</option><option value="ollama">Ollama (local)</option><option value="openai">OpenAI (ChatGPT)</option><option value="anthropic">Anthropic (Claude)</option></select></div>
+        <div class="field"><label class="label" for="pf-model">Model <span class="faint">(empty = provider default)</span></label>
+          <input class="input" id="pf-model" name="llm_model" list="model-suggestions" maxlength="120" placeholder="e.g. claude-sonnet-5-5"><datalist id="model-suggestions"></datalist></div>
+        <div class="field"><label class="label" for="pf-topk">Sources per answer <span class="faint">(empty = global)</span></label>
+          <input class="input" id="pf-topk" name="top_k" type="number" min="1" max="30"></div>
+        <div class="field full"><label class="label" for="pf-prompt">Extra instructions for the model</label>
+          <textarea class="textarea" id="pf-prompt" name="system_prompt" rows="4" maxlength="8000" placeholder="e.g. Answer as a contract lawyer. Always mention the clause number."></textarea></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary">Save changes</button></div>
+    </form>
+    <div class="card card-pad section" style="max-width:820px;border-color:var(--err)">
+      <h3>Delete project</h3>
+      <p class="small muted" style="margin:6px 0 12px">Removes all documents, chunks, vectors, archive links and conversations of this project. Files in archives are not touched.</p>
+      <button class="btn btn-danger" data-action="delete-project"><svg class="icon"><use href="#i-trash"/></svg>Delete project</button>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg-chunk" class="wide" aria-labelledby="dlg-chunk-title">
+  <div class="dialog-head"><h2 id="dlg-chunk-title">Source</h2>
+    <a class="btn btn-sm" id="chunk-open" target="_blank" rel="noopener"><svg class="icon icon-sm"><use href="#i-download"/></svg>Open file</a>
+    <button class="btn btn-ghost btn-icon btn-sm" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dialog-body" id="chunk-body"></div>
+</dialog>
+
+<dialog id="dlg-source" aria-labelledby="dlg-source-title">
+  <form method="dialog" id="source-form">
+    <div class="dialog-head"><h2 id="dlg-source-title">Add archive</h2>
+      <button class="btn btn-ghost btn-icon btn-sm" value="cancel" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="dialog-body">
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <div class="field full"><label class="label" for="sf-name">Name</label><input class="input" id="sf-name" name="name" required maxlength="120" placeholder="e.g. NAS documents"></div>
+        <div class="field full"><span class="label">Type</span>
+          <div class="row"><label class="check"><input type="radio" name="kind" value="folder" checked> Mounted folder (recommended)</label>
+          <label class="check"><input type="radio" name="kind" value="smb"> Direct SMB share</label></div></div>
+        <div class="field full" data-kind="folder"><label class="label" for="sf-path">Folder path in the container</label>
+          <input class="input" id="sf-path" name="path" placeholder="/app/archive"><span class="hint">Map the host share to this path in Docker/Unraid (read-only is fine).</span></div>
+        <div class="field" data-kind="smb"><label class="label" for="sf-host">Server</label><input class="input" id="sf-host" name="smb_host" placeholder="192.168.1.10"></div>
+        <div class="field" data-kind="smb"><label class="label" for="sf-share">Share</label><input class="input" id="sf-share" name="smb_share" placeholder="Documents"></div>
+        <div class="field full" data-kind="smb"><label class="label" for="sf-sub">Sub-folder <span class="faint">(optional)</span></label><input class="input" id="sf-sub" name="smb_path" placeholder="Contracts/2026"></div>
+        <div class="field" data-kind="smb"><label class="label" for="sf-user">Username</label><input class="input" id="sf-user" name="smb_username" autocomplete="off"></div>
+        <div class="field" data-kind="smb"><label class="label" for="sf-pass">Password</label><input class="input" id="sf-pass" name="smb_password" type="password" autocomplete="new-password"></div>
+        <div class="field"><label class="label" for="sf-ext">File types <span class="faint">(empty = all)</span></label><input class="input" id="sf-ext" name="extensions" placeholder="pdf, docx, md"></div>
+        <div class="field"><label class="label" for="sf-schedule">Automatic sync</label>
+          <select class="select" id="sf-schedule" name="schedule"><option value="manual">Manual only</option><option value="hourly">Hourly</option><option value="daily" selected>Daily</option><option value="weekly">Weekly</option></select></div>
+        <div class="field full"><label class="check"><input type="checkbox" name="recursive" checked> Include sub-folders</label></div>
+      </div>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Save</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/markdown.js?v={{ version }}"></script><script src="{{ base }}/static/js/project.js?v={{ version }}"></script>{% endblock %}

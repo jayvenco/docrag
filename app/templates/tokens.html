@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block actions %}
+<button class="btn btn-primary" data-action="new-token"><svg class="icon"><use href="#i-plus"/></svg><span class="hide-mobile">New token</span></button>
+{% endblock %}
+{% block content %}
+<div class="alert info" style="margin-bottom:16px"><svg class="icon"><use href="#i-info"/></svg>
+  <div class="body">Tokens let agents and scripts (e.g. Hermes Agent) use the REST API at <code id="api-base"></code>. Send <code>Authorization: Bearer &lt;token&gt;</code>.
+  <strong>Read</strong> tokens can only use GET; <strong>write</strong> tokens have full management access. See <a href="{{ base }}/api/docs">API docs</a>.</div></div>
+<div class="card">
+  <div class="table-wrap"><table class="table" id="token-table">
+    <thead><tr><th>Name</th><th>Scope</th><th class="hide-mobile">Token</th><th class="hide-mobile">Created</th><th>Last used</th><th>Status</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody></tbody></table></div>
+  <div class="empty hidden" id="token-empty"><svg class="icon"><use href="#i-key"/></svg><h3>No API tokens</h3><p>Create a token to connect an agent or script.</p></div>
+</div>
+
+<dialog id="dlg-token" aria-labelledby="dlg-token-title">
+  <form method="dialog" id="token-form">
+    <div class="dialog-head"><h2 id="dlg-token-title">New API token</h2>
+      <button class="btn btn-ghost btn-icon btn-sm" value="cancel" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="field"><label class="label" for="tk-name">Name</label><input class="input" id="tk-name" name="name" required maxlength="120" placeholder="e.g. Hermes Agent"></div>
+      <div class="field"><span class="label">Scope</span>
+        <label class="check"><input type="radio" name="scope" value="read" checked> Read — list, view and search (GET requests only)</label>
+        <label class="check"><input type="radio" name="scope" value="write"> Write — full management (projects, documents, chat, backups, settings)</label></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Create</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-token-created" aria-labelledby="dlg-tc-title">
+  <div class="dialog-head"><h2 id="dlg-tc-title">Token created</h2></div>
+  <div class="dialog-body"><p>Copy this token now. It will not be shown again.</p>
+    <div class="token-box" id="new-token-value"></div></div>
+  <div class="dialog-foot"><button class="btn" data-action="copy-token"><svg class="icon"><use href="#i-copy"/></svg>Copy</button><button class="btn btn-primary" data-close>Done</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/tokens.js?v={{ version }}"></script>{% endblock %}
