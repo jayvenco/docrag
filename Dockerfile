@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ---------- Build stage: install Python dependencies into a venv ----------
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends binutils && rm 
     && find /opt/venv -name "*.pyi" -delete
 
 # ---------- Runtime stage ----------
-FROM python:3.12-slim
+FROM python:3.15-slim
 ARG VERSION=dev
 # Set WITH_OCR=true to bundle Tesseract OCR (+~100 MB). By default images are read by a vision model.
 ARG WITH_OCR=false
