@@ -20,7 +20,6 @@ ARG WITH_OCR=false
 LABEL org.opencontainers.image.source="https://github.com/jayvenco/docrag" \
       org.opencontainers.image.title="DocRag" \
       org.opencontainers.image.description="Self-hosted document analysis and RAG chat (Qdrant + Ollama/OpenAI/Claude)" \
-      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
 
 # antiword: legacy .doc · tzdata: TZ support · tesseract: optional offline OCR

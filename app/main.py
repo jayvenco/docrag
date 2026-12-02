@@ -43,7 +43,8 @@ def seed_admin() -> None:
 def start_background() -> None:
     from app.services import ingest, scheduler
 
-    ingest.start_worker()
+    if os.environ.get("DOCRAG_DISABLE_WORKER") != "1":
+        ingest.start_worker()
     if os.environ.get("DOCRAG_DISABLE_SCHEDULER") != "1":
         scheduler.start()
 

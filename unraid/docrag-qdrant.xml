@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>docrag-qdrant</Name>
+  <Repository>qdrant/qdrant:latest</Repository>
+  <Registry>https://hub.docker.com/r/qdrant/qdrant</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jayvenco/docrag/issues</Support>
+  <Project>https://qdrant.tech</Project>
+  <Overview>Qdrant vector database for DocRag (official image). Install this before DocRag and point DocRag's QDRANT_URL at http://[unraid-ip]:6333.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:6333]/dashboard</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <Config Name="HTTP port" Target="6333" Default="6333" Mode="tcp" Description="Qdrant REST port used by DocRag." Type="Port" Display="always" Required="true" Mask="false">6333</Config>
+  <Config Name="Storage" Target="/qdrant/storage" Default="/mnt/user/appdata/docrag/qdrant" Mode="rw" Description="Vector data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/docrag/qdrant</Config>
+  <Config Name="QDRANT__TELEMETRY_DISABLED" Target="QDRANT__TELEMETRY_DISABLED" Default="true" Mode="" Description="Disable anonymous telemetry." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+</Container>

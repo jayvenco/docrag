@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t docrag:ci .
+      - name: Start container
+        run: docker run -d --name docrag -p 4949:8000 -e QDRANT_URL=http://127.0.0.1:6333 docrag:ci
+      - name: Wait for healthy
+        run: |
+          for i in $(seq 1 30); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' docrag); echo "health: $s"
+            [ "$s" = healthy ] && exit 0; sleep 2
+          done
+          docker logs docrag; exit 1
+      - name: Health, ready and login
+        run: |
+          curl -fsS http://localhost:4949/health
+          curl -fsS http://localhost:4949/ready
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://localhost:4949' \
+            -d 'username=admin&password=admin' http://localhost:4949/login)
+          test "$code" = 303 || { echo "login returned $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://localhost:4949' \
+            -d 'username=admin&password=wrong' http://localhost:4949/login)
+          test "$code" = 401
+      - if: always()
+        run: docker logs docrag | tail -50

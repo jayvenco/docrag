@@ -28,7 +28,7 @@
     const s = await api('/settings');
     const provider = project.llm_provider || s.llm_provider;
     const model = project.llm_model || s[`${provider}_model`];
-    $('#model-badge').className = 'badge brand';
+    $('#model-badge').className = 'badge accent';
     $('#model-badge').textContent = `${PROVIDER_NAMES[provider]} · ${model}`;
     $('#doc-count').textContent = project.stats.documents;
     $('#src-count').textContent = project.stats.sources;
@@ -342,7 +342,7 @@
         (r.results.length ? `<div class="card">${r.results.map((h, i) => `
           <div class="result"><div class="row"><span class="cite">${i + 1}</span><strong class="truncate">${esc(h.filename)}</strong>
             <span class="faint small">${esc(h.location || '')}</span><span class="spacer"></span>
-            ${h.keyword_rank ? `<span class="badge plain">keyword #${h.keyword_rank}</span>` : ''}${h.vector_rank ? `<span class="badge brand plain">semantic #${h.vector_rank}</span>` : ''}
+            ${h.keyword_rank ? `<span class="badge plain">keyword #${h.keyword_rank}</span>` : ''}${h.vector_rank ? `<span class="badge accent plain">semantic #${h.vector_rank}</span>` : ''}
             <button class="btn btn-sm btn-ghost" data-open-hit="${i}">Open</button></div>
             <div class="text">${hl(h.text)}</div></div>`).join('')}</div>`
           : '<div class="card empty"><svg class="icon"><use href="#i-search"/></svg><h3>No matches</h3><p>Try different words.</p></div>');
@@ -361,7 +361,7 @@
     $('#source-list').innerHTML = items.length ? items.map((s) => `
       <div class="card source-card">
         <div class="row"><svg class="icon"><use href="#i-${s.kind === 'smb' ? 'server' : 'folder'}"/></svg><h3 class="truncate">${esc(s.name)}</h3><span class="spacer"></span>
-          <span class="badge ${s.enabled ? 'brand' : ''} plain">${s.kind === 'smb' ? 'SMB' : 'folder'}</span></div>
+          <span class="badge ${s.enabled ? 'accent' : ''} plain">${s.kind === 'smb' ? 'SMB' : 'folder'}</span></div>
         <div class="path">${s.kind === 'smb' ? esc(`\\\\${s.smb_host}\\${s.smb_share}${s.path ? '\\' + s.path : ''}`) : esc(s.path)}</div>
         <div class="small muted">Sync: ${esc(s.schedule)} · last ${timeAgo(s.last_sync_at)}${s.extensions ? ' · ' + esc(s.extensions) : ''}</div>
         <div class="small ${s.last_status.startsWith('Error') ? '' : 'faint'}" style="${s.last_status.startsWith('Error') ? 'color:var(--err)' : ''}">${esc(s.last_status || 'Not synced yet')}</div>

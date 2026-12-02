@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>docrag</Name>
+  <Repository>ghcr.io/jayvenco/docrag:latest</Repository>
+  <Registry>https://github.com/jayvenco/docrag/pkgs/container/docrag</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jayvenco/docrag/issues</Support>
+  <Project>https://github.com/jayvenco/docrag</Project>
+  <Overview>DocRag: self-hosted document analysis and chat (RAG). Create projects, upload PDF, Word, CSV, Markdown and images or connect an SMB/NAS archive, then ask questions with answers that cite their sources. Uses a separate Qdrant container (install the docrag-qdrant template first) and Ollama for embeddings; answers from Ollama, OpenAI (ChatGPT) or Anthropic (Claude). Default login: admin / admin (you must change it at first login).</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <Config Name="WebUI port" Target="8000" Default="4949" Mode="tcp" Description="Port for the web interface (always 8000 inside the container)." Type="Port" Display="always" Required="true" Mask="false">4949</Config>
+  <Config Name="Data (database, logs, backups, uploads)" Target="/app/data" Default="/mnt/user/appdata/docrag/data" Mode="rw" Description="SQLite database, uploads, logs and backups. Keep this on the array/cache so updates never lose data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/docrag/data</Config>
+  <Config Name="Document archive (optional)" Target="/app/archive" Default="" Mode="ro" Description="Optional: a share with documents to index, mounted read-only, e.g. /mnt/user/Documents. Add it in a project as folder /app/archive." Type="Path" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="QDRANT_URL" Target="QDRANT_URL" Default="http://[IP]:6333" Mode="" Description="URL of the Qdrant container, e.g. http://192.168.1.10:6333 (see the docrag-qdrant template). Can also be changed in Settings." Type="Variable" Display="always" Required="true" Mask="false">http://192.168.1.10:6333</Config>
+  <Config Name="OLLAMA_URL" Target="OLLAMA_URL" Default="http://[IP]:11434" Mode="" Description="URL of your Ollama server for embeddings (and optional local chat models), e.g. http://192.168.1.10:11434." Type="Variable" Display="always" Required="true" Mask="false">http://192.168.1.10:11434</Config>
+  <Config Name="EMBEDDING_MODEL" Target="EMBEDDING_MODEL" Default="nomic-embed-text" Mode="" Description="Ollama embedding model (run: ollama pull nomic-embed-text)." Type="Variable" Display="always" Required="false" Mask="false">nomic-embed-text</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Amsterdam" Mode="" Description="Time zone for logs and backup schedule." Type="Variable" Display="always" Required="false" Mask="false">Europe/Amsterdam</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User id the app runs as (Unraid: 99 = nobody)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group id the app runs as (Unraid: 100 = users)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="LLM_PROVIDER" Target="LLM_PROVIDER" Default="ollama" Mode="" Description="Default answer model provider: ollama, openai or anthropic. Easier to set in Settings." Type="Variable" Display="advanced" Required="false" Mask="false">ollama</Config>
+  <Config Name="OPENAI_API_KEY" Target="OPENAI_API_KEY" Default="" Mode="" Description="Optional OpenAI API key (can also be entered in Settings)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="ANTHROPIC_API_KEY" Target="ANTHROPIC_API_KEY" Default="" Mode="" Description="Optional Anthropic API key (can also be entered in Settings)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="BASE_PATH" Target="BASE_PATH" Default="" Mode="" Description="Optional sub-path when served behind a reverse proxy, e.g. /docrag." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="COOKIE_SECURE" Target="COOKIE_SECURE" Default="auto" Mode="" Description="auto, true or false. Use true when only reached over HTTPS." Type="Variable" Display="advanced" Required="false" Mask="false">auto</Config>
+  <Config Name="MAX_UPLOAD_MB" Target="MAX_UPLOAD_MB" Default="100" Mode="" Description="Maximum upload size per file in MB." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

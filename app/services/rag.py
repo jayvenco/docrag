@@ -35,7 +35,7 @@ def build_context(hits: list[dict]) -> str:
 
 def public_source(h: dict) -> dict:
     return {k: h[k] for k in ("n", "chunk_id", "document_id", "filename", "kind", "url", "page", "location",
-                              "score", "keyword_rank", "vector_rank")} | {"snippet": h["text"][:400]}
+                              "score", "keyword_rank", "vector_rank", "chunk_index")} | {"snippet": h["text"][:400]}
 
 
 def answer_stream(project_id: int, question: str, conversation_id: int | None = None) -> Iterator[dict]:

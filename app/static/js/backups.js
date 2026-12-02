@@ -12,7 +12,7 @@
     form.backup_include_uploads.checked = r.settings.backup_include_uploads;
     $('#last-auto').textContent = r.last_auto ? fmtDate(r.last_auto) : 'never';
     $('#backup-table tbody').innerHTML = r.items.map((b) => `
-      <tr><td class="mono small">${esc(b.name)}</td><td><span class="badge plain ${b.kind === 'backup' ? 'brand' : ''}">${KIND[b.kind] || b.kind}</span></td>
+      <tr><td class="mono small">${esc(b.name)}</td><td><span class="badge plain ${b.kind === 'backup' ? 'accent' : ''}">${KIND[b.kind] || b.kind}</span></td>
         <td class="hide-mobile nowrap">${fmtDate(b.created)}</td><td class="nowrap">${fmtBytes(b.size)}</td>
         <td class="hide-mobile small muted">database${b.has_vectors ? ' · vectors' : ''}${b.has_uploads ? ' · uploads' : ''}</td>
         <td class="actions">
