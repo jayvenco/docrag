@@ -60,7 +60,7 @@ ollama pull nomic-embed-text     # embeddings (required)
 ollama pull llama3.2             # optional: local answers
 ```
 
-### Unraid — guided installer (recommended)
+### Unraid — installer script (recommended)
 
 Open a terminal on the Unraid server (Unraid web UI → **>_** icon) and run:
 
@@ -69,17 +69,12 @@ curl -fsSL https://raw.githubusercontent.com/jayvenco/docrag/main/installation.s
 bash /tmp/installation.sh
 ```
 
-It asks for the appdata folder, port, time zone, Ollama (use an existing server, or let it run a bundled
-`docrag-ollama` container with optional NVIDIA GPU and pull `nomic-embed-text` for you), the default answer model,
-OpenAI/Anthropic API keys (hidden input), a share to index read-only at `/app/archive`, and an optional reverse-proxy
-sub-path. Then it installs DocRag + Qdrant with the one-command script below. Run it again to update: your current
-values are offered as defaults. `bash /tmp/installation.sh --yes` runs without questions; every answer can be preset as a
-variable (`OLLAMA_MODE=bundled LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=...`, see `--help`). An empty API-key
-variable keeps the stored key; set it to `-` to remove it.
-
-**Unraid User Scripts plugin:** add a new script, paste the whole `installation.sh` and fill in the `SETTINGS`
-block at the top (Ollama mode/URL, provider, API keys, share). User Scripts has no terminal for questions, so the
-script runs with those settings, your current values and the defaults. Click **Run Script** to watch the output.
+Or paste [`installation.sh`](installation.sh) into the **User Scripts** plugin and click **Run Script**. It asks
+nothing: it installs DocRag + Qdrant in `/mnt/user/appdata/docrag` on port `4949`, and everything else (Ollama URL,
+models, API keys, SMB shares, backups) is set afterwards in the app under **Settings**. Optional settings at the top of
+the script: `APPDATA`, `HOST_PORT`, `INSTALL_OLLAMA=yes` (also runs an Ollama container `docrag-ollama`, with the
+NVIDIA GPU if present, and downloads `nomic-embed-text`) and `ARCHIVE_PATH` (a share mounted read-only at
+`/app/archive`). Run it again to update: data, folders, port and settings are kept.
 
 ### Unraid — one command
 

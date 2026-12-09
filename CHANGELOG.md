@@ -5,9 +5,10 @@ All notable changes to DocRag are documented here. The format follows [Keep a Ch
 ## [Unreleased]
 
 ### Added
-- `installation.sh`: guided Unraid installer that asks for storage, port, time zone, Ollama (external or a bundled
-  `docrag-ollama` container with optional NVIDIA GPU and automatic model pulls), answer model, API keys, a document
-  share and a sub-path, then installs or updates DocRag + Qdrant. `--yes` runs unattended. Works from the Unraid User Scripts plugin via a `SETTINGS` block at the top.
+- `installation.sh`: one-step Unraid installer without questions (also runs from the User Scripts plugin). Installs or
+  updates DocRag + Qdrant with defaults and keeps existing folders, port, user and settings on update; optional
+  `INSTALL_OLLAMA=yes` runs a bundled `docrag-ollama` (NVIDIA GPU if present) with `nomic-embed-text`. Models, API keys
+  and shares are configured in the app.
 - `scripts/install-unraid.sh` now keeps `OLLAMA_MODEL` on update and accepts `CLEAR_<VAR>=1` to drop a stored value, and `DATA_DIR`/`QDRANT_DIR` for host folders outside `<appdata>/{data,qdrant}` (kept automatically by `installation.sh` on update). The Unraid template gains `OLLAMA_MODEL`.
 
 ## [1.0.0] - 2026-11-30
