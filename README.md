@@ -60,6 +60,22 @@ ollama pull nomic-embed-text     # embeddings (required)
 ollama pull llama3.2             # optional: local answers
 ```
 
+### Unraid — installer script (recommended)
+
+Open a terminal on the Unraid server (Unraid web UI → **>_** icon) and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jayvenco/docrag/main/installation.sh -o /tmp/installation.sh
+bash /tmp/installation.sh
+```
+
+Or paste [`installation.sh`](installation.sh) into the **User Scripts** plugin and click **Run Script**. It asks
+nothing: it installs DocRag + Qdrant in `/mnt/user/appdata/docrag` on port `4949`, and everything else (Ollama URL,
+models, API keys, SMB shares, backups) is set afterwards in the app under **Settings**. Optional settings at the top of
+the script: `APPDATA`, `HOST_PORT`, `INSTALL_OLLAMA=yes` (also runs an Ollama container `docrag-ollama`, with the
+NVIDIA GPU if present, and downloads `nomic-embed-text`) and `ARCHIVE_PATH` (a share mounted read-only at
+`/app/archive`). Run it again to update: data, folders, port and settings are kept.
+
 ### Unraid — one command
 
 Open a terminal on the Unraid server:

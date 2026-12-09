@@ -25,7 +25,7 @@ Users: just me.
 ## Layout
 - `app/` FastAPI app: `routers/` (pages + `/api/v1`), `services/` (extract, chunking, embeddings, vectorstore,
   search, llm, rag, ingest worker, sources, backup, scheduler), `templates/`, `static/` (vanilla JS/CSS, fonts).
-- `unraid/` CA templates (`docrag.xml`, `docrag-qdrant.xml`, `icon.png`), `scripts/` (entrypoint, Unraid installer,
+- `unraid/` CA templates (`docrag.xml`, `docrag-qdrant.xml`, `icon.png`), `installation.sh` (Unraid installer without questions, wraps `scripts/install-unraid.sh`), `scripts/` (entrypoint, Unraid installer,
   `dev/` helpers), `docs/` (architecture, screenshots), `tests/`.
 
 ## Commands

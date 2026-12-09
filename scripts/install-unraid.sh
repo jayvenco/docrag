@@ -18,22 +18,24 @@ HOST_PORT="${HOST_PORT:-4949}"
 CONTAINER_PORT=8000
 NETWORK="${NETWORK:-docrag-net}"
 APPDATA="${APPDATA:-/mnt/user/appdata/docrag}"
+DATA_DIR="${DATA_DIR:-${APPDATA}/data}"       # host folder for /app/data
+QDRANT_DIR="${QDRANT_DIR:-${APPDATA}/qdrant}"  # host folder for /qdrant/storage
 ARCHIVE_PATH="${ARCHIVE_PATH:-}"           # optional host share mounted read-only at /app/archive
 RAW="${RAW_URL:-https://raw.githubusercontent.com/jayvenco/docrag/main/unraid}"
 TEMPLATE_DIR="${TEMPLATE_DIR:-/boot/config/plugins/dockerMan/templates-user}"
 PUID="${PUID:-99}"
 PGID="${PGID:-100}"
 # Optional app settings. Existing values on the current container are kept on update;
-# a value passed here wins.
-OPTIONAL_VARS="OLLAMA_URL EMBEDDING_MODEL TZ LLM_PROVIDER OPENAI_API_KEY ANTHROPIC_API_KEY BASE_PATH COOKIE_SECURE MAX_UPLOAD_MB"
+# a value passed here wins; CLEAR_<VAR>=1 drops an existing value (used by installation.sh).
+OPTIONAL_VARS="OLLAMA_URL EMBEDDING_MODEL TZ LLM_PROVIDER OLLAMA_MODEL OPENAI_API_KEY ANTHROPIC_API_KEY BASE_PATH COOKIE_SECURE MAX_UPLOAD_MB"
 
 log() { printf '==> %s\n' "$*"; }
 command -v docker >/dev/null 2>&1 || { echo "Docker not found. Run this script on the Unraid server." >&2; exit 1; }
 
 # 1. Folders (Unraid default owner nobody:users = 99:100)
-log "Creating folders in ${APPDATA}"
-mkdir -p "${APPDATA}/data" "${APPDATA}/qdrant"
-chown -R "${PUID}:${PGID}" "${APPDATA}/data" 2>/dev/null || true
+log "Creating folders ${DATA_DIR} and ${QDRANT_DIR}"
+mkdir -p "${DATA_DIR}" "${QDRANT_DIR}"
+chown -R "${PUID}:${PGID}" "${DATA_DIR}" 2>/dev/null || true
 
 # 2. Optional GHCR login (only needed if the package is private)
 if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
@@ -60,7 +62,7 @@ fi
 log "Starting ${QNAME}"
 docker run -d --name "${QNAME}" --restart unless-stopped --network "${NETWORK}" \
   -e QDRANT__TELEMETRY_DISABLED=true \
-  -v "${APPDATA}/qdrant:/qdrant/storage" \
+  -v "${QDRANT_DIR}:/qdrant/storage" \
   --label "net.unraid.docker.managed=dockerman" \
   --label "net.unraid.docker.icon=${RAW}/icon.png" \
   "${QIMAGE}" >/dev/null
@@ -69,7 +71,8 @@ docker run -d --name "${QNAME}" --restart unless-stopped --network "${NETWORK}" 
 if docker inspect "${NAME}" >/dev/null 2>&1; then
   OLD_ENV="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${NAME}" 2>/dev/null || true)"
   for v in ${OPTIONAL_VARS}; do
-    if [ -z "${!v:-}" ]; then
+    clear="CLEAR_${v}"
+    if [ -z "${!v:-}" ] && [ "${!clear:-0}" != "1" ]; then
       old="$(printf '%s\n' "${OLD_ENV}" | sed -n "s/^${v}=//p" | head -n 1)"
       [ -n "${old}" ] && printf -v "${v}" '%s' "${old}" && log "Keeping existing setting ${v}"
     fi
@@ -83,7 +86,7 @@ ENV_ARGS=(-e "QDRANT_URL=http://${QNAME}:6333" -e "PUID=${PUID}" -e "PGID=${PGID
 for v in ${OPTIONAL_VARS}; do
   [ -n "${!v:-}" ] && ENV_ARGS+=(-e "${v}=${!v}")
 done
-VOL_ARGS=(-v "${APPDATA}/data:/app/data")
+VOL_ARGS=(-v "${DATA_DIR}:/app/data")
 [ -n "${ARCHIVE_PATH}" ] && VOL_ARGS+=(-v "${ARCHIVE_PATH}:/app/archive:ro")
 
 log "Starting ${NAME} on port ${HOST_PORT}"
@@ -103,7 +106,7 @@ if [ -d "${TEMPLATE_DIR}" ] && command -v curl >/dev/null 2>&1; then
   if curl -fsSL "${RAW}/docrag.xml" -o "${TMP}"; then
     sed -i -E "s|<Name>[^<]*</Name>|<Name>$(esc "${NAME}")</Name>|; s|<Network>[^<]*</Network>|<Network>${NETWORK}</Network>|" "${TMP}"
     setcfg "8000" "${HOST_PORT}" "${TMP}"
-    setcfg "/app/data" "${APPDATA}/data" "${TMP}"
+    setcfg "/app/data" "${DATA_DIR}" "${TMP}"
     setcfg "/app/archive" "${ARCHIVE_PATH}" "${TMP}"
     setcfg "QDRANT_URL" "http://${QNAME}:6333" "${TMP}"
     setcfg "PUID" "${PUID}" "${TMP}"
@@ -114,7 +117,7 @@ if [ -d "${TEMPLATE_DIR}" ] && command -v curl >/dev/null 2>&1; then
   fi
   if curl -fsSL "${RAW}/docrag-qdrant.xml" -o "${TMP}"; then
     sed -i -E "s|<Name>[^<]*</Name>|<Name>$(esc "${QNAME}")</Name>|; s|<Network>[^<]*</Network>|<Network>${NETWORK}</Network>|" "${TMP}"
-    setcfg "/qdrant/storage" "${APPDATA}/qdrant" "${TMP}"
+    setcfg "/qdrant/storage" "${QDRANT_DIR}" "${TMP}"
     install -m 600 "${TMP}" "${TEMPLATE_DIR}/my-${QNAME}.xml"
   fi
   rm -f "${TMP}"
