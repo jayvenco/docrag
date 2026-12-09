@@ -15,7 +15,8 @@
 #
 # Variables: APPDATA, HOST_PORT, TZ, OLLAMA_MODE (external|bundled), OLLAMA_URL, OLLAMA_GPU (auto|yes|no),
 # OLLAMA_MODEL, EMBEDDING_MODEL, LLM_PROVIDER (ollama|openai|anthropic), OPENAI_API_KEY, ANTHROPIC_API_KEY,
-# ARCHIVE_PATH, BASE_PATH, IMAGE_TAG, INSTALLER_URL.
+# ARCHIVE_PATH, BASE_PATH, DATA_DIR, QDRANT_DIR, PUID, PGID, IMAGE_TAG, INSTALLER_URL.
+# Preset an API key to "-" to remove a stored key; an empty or unset preset keeps it.
 set -euo pipefail
 
 VERSION="1.0.0"
@@ -30,7 +31,7 @@ ASSUME_YES="${ASSUME_YES:-0}"
 for arg in "$@"; do
   case "$arg" in
     -y|--yes|--non-interactive) ASSUME_YES=1 ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -59,6 +60,7 @@ ask() {
 # ask_secret VAR "Question" "existing"  — input hidden; Enter keeps the existing value, '-' clears it
 ask_secret() {
   local var="$1" q="$2" cur="$3" ans hint="empty"
+  if [ "${!var:-}" = "-" ]; then printf -v "$var" '%s' ""; return; fi   # preset "-" clears
   if [ -n "${!var:-}" ]; then return; fi
   if [ "$ASSUME_YES" = "1" ]; then printf -v "$var" '%s' "$cur"; return; fi
   [ -n "$cur" ] && hint="keep ${cur:0:7}…, '-' to clear"
@@ -76,10 +78,10 @@ ask_choice() {
   done
 }
 existing_env() {  # existing_env CONTAINER VAR
-  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -n 1
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -n 1 || true
 }
 existing_mount() {  # existing_mount CONTAINER TARGET
-  docker inspect -f '{{range .Mounts}}{{.Destination}}={{.Source}}{{println}}{{end}}' "$1" 2>/dev/null | sed -n "s|^$2=||p" | head -n 1
+  docker inspect -f '{{range .Mounts}}{{.Destination}}={{.Source}}{{println}}{{end}}' "$1" 2>/dev/null | sed -n "s|^$2=||p" | head -n 1 || true
 }
 existing_port() {
   docker inspect -f '{{range $p, $b := .HostConfig.PortBindings}}{{if eq $p "8000/tcp"}}{{(index $b 0).HostPort}}{{end}}{{end}}' "$1" 2>/dev/null || true
@@ -99,17 +101,19 @@ fi
 
 # Defaults: current container values first, then sensible Unraid defaults.
 d_appdata="/mnt/user/appdata/docrag"
-if [ "$UPDATE" = "1" ]; then
-  m="$(existing_mount "$NAME" /app/data)"; [ -n "$m" ] && d_appdata="${m%/data}"
-fi
+cur_data="$(existing_mount "$NAME" /app/data)"
+cur_qdrant="$(existing_mount "$QNAME" /qdrant/storage)"
+[ -n "$cur_data" ] && [ "${cur_data%/data}" != "$cur_data" ] && d_appdata="${cur_data%/data}"
 d_port="$(existing_port "$NAME")"; d_port="${d_port:-4949}"
 d_tz="$(existing_env "$NAME" TZ)"
 [ -z "$d_tz" ] && [ -f /etc/timezone ] && d_tz="$(cat /etc/timezone)"
-[ -z "$d_tz" ] && d_tz="$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p')"
+[ -z "$d_tz" ] && d_tz="$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p' || true)"
 d_tz="${d_tz:-Europe/Amsterdam}"
 d_ollama_url="$(existing_env "$NAME" OLLAMA_URL)"
 d_mode="external"
-{ docker inspect "$ONAME" >/dev/null 2>&1 || [ "$d_ollama_url" = "http://${ONAME}:11434" ]; } && d_mode="bundled"
+if [ -n "$d_ollama_url" ]; then [ "$d_ollama_url" = "http://${ONAME}:11434" ] && d_mode="bundled"
+elif docker inspect "$ONAME" >/dev/null 2>&1; then d_mode="bundled"; fi
+d_puid="$(existing_env "$NAME" PUID)"; d_pgid="$(existing_env "$NAME" PGID)"
 d_provider="$(existing_env "$NAME" LLM_PROVIDER)"; d_provider="${d_provider:-ollama}"
 d_ollama_model="$(existing_env "$NAME" OLLAMA_MODEL)"; d_ollama_model="${d_ollama_model:-llama3.2}"
 d_embed="$(existing_env "$NAME" EMBEDDING_MODEL)"; d_embed="${d_embed:-nomic-embed-text}"
@@ -163,7 +167,7 @@ ask BASE_PATH "Sub-path, e.g. /docrag (empty for none)" "${d_base:-none}"
 # ---------- summary ----------
 printf '\n%sSummary%s\n' "$B" "$N"
 cat <<EOF
-  Appdata        ${APPDATA}/{data,qdrant$( [ "$OLLAMA_MODE" = bundled ] && echo ",ollama" )}
+  Appdata        ${APPDATA}$( [ -n "$cur_data" ] && [ "$APPDATA" = "$d_appdata" ] && echo " (keeping data ${cur_data}${cur_qdrant:+, vectors ${cur_qdrant}})" )
   Web UI         port ${HOST_PORT}
   Ollama         ${OLLAMA_MODE} (${OLLAMA_URL}), embeddings: ${EMBEDDING_MODEL}
   Answer model   ${LLM_PROVIDER}$( [ "$LLM_PROVIDER" = ollama ] && echo " (${OLLAMA_MODEL})" )
@@ -237,7 +241,12 @@ if [ ! -f "$installer" ]; then
 fi
 
 export APPDATA HOST_PORT TZ OLLAMA_URL EMBEDDING_MODEL LLM_PROVIDER OPENAI_API_KEY ANTHROPIC_API_KEY ARCHIVE_PATH BASE_PATH
-export NETWORK CONTAINER_NAME="$NAME" QDRANT_NAME="$QNAME" PUID="${PUID:-99}" PGID="${PGID:-100}"
+export NETWORK CONTAINER_NAME="$NAME" QDRANT_NAME="$QNAME" PUID="${PUID:-${d_puid:-99}}" PGID="${PGID:-${d_pgid:-100}}"
+# Keep the exact host folders of an existing install when APPDATA was not changed, even if they do not
+# follow the <appdata>/data and <appdata>/qdrant layout (e.g. vectors on /mnt/cache).
+if [ -z "${DATA_DIR:-}" ] && [ -n "$cur_data" ] && [ "$APPDATA" = "$d_appdata" ]; then DATA_DIR="$cur_data"; fi
+if [ -z "${QDRANT_DIR:-}" ] && [ -n "$cur_qdrant" ] && [ "$APPDATA" = "$d_appdata" ]; then QDRANT_DIR="$cur_qdrant"; fi
+export DATA_DIR="${DATA_DIR:-${APPDATA}/data}" QDRANT_DIR="${QDRANT_DIR:-${APPDATA}/qdrant}"
 [ "$LLM_PROVIDER" = "ollama" ] && export OLLAMA_MODEL
 [ -n "${IMAGE_TAG:-}" ] && export IMAGE_TAG
 # The sub installer keeps old values when a variable is empty; tell it to drop cleared ones.

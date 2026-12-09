@@ -73,8 +73,9 @@ It asks for the appdata folder, port, time zone, Ollama (use an existing server,
 `docrag-ollama` container with optional NVIDIA GPU and pull `nomic-embed-text` for you), the default answer model,
 OpenAI/Anthropic API keys (hidden input), a share to index read-only at `/app/archive`, and an optional reverse-proxy
 sub-path. Then it installs DocRag + Qdrant with the one-command script below. Run it again to update: your current
-values are offered as defaults. `bash installation.sh --yes` runs without questions; every answer can be preset as a
-variable (`OLLAMA_MODE=bundled LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=...`, see `--help`).
+values are offered as defaults. `bash /tmp/installation.sh --yes` runs without questions; every answer can be preset as a
+variable (`OLLAMA_MODE=bundled LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=...`, see `--help`). An empty API-key
+variable keeps the stored key; set it to `-` to remove it.
 
 ### Unraid — one command
 
