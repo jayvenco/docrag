@@ -60,6 +60,22 @@ ollama pull nomic-embed-text     # embeddings (required)
 ollama pull llama3.2             # optional: local answers
 ```
 
+### Unraid — guided installer (recommended)
+
+Open a terminal on the Unraid server (Unraid web UI → **>_** icon) and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jayvenco/docrag/main/installation.sh -o /tmp/installation.sh
+bash /tmp/installation.sh
+```
+
+It asks for the appdata folder, port, time zone, Ollama (use an existing server, or let it run a bundled
+`docrag-ollama` container with optional NVIDIA GPU and pull `nomic-embed-text` for you), the default answer model,
+OpenAI/Anthropic API keys (hidden input), a share to index read-only at `/app/archive`, and an optional reverse-proxy
+sub-path. Then it installs DocRag + Qdrant with the one-command script below. Run it again to update: your current
+values are offered as defaults. `bash installation.sh --yes` runs without questions; every answer can be preset as a
+variable (`OLLAMA_MODE=bundled LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=...`, see `--help`).
+
 ### Unraid — one command
 
 Open a terminal on the Unraid server:

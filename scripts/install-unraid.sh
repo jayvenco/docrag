@@ -24,8 +24,8 @@ TEMPLATE_DIR="${TEMPLATE_DIR:-/boot/config/plugins/dockerMan/templates-user}"
 PUID="${PUID:-99}"
 PGID="${PGID:-100}"
 # Optional app settings. Existing values on the current container are kept on update;
-# a value passed here wins.
-OPTIONAL_VARS="OLLAMA_URL EMBEDDING_MODEL TZ LLM_PROVIDER OPENAI_API_KEY ANTHROPIC_API_KEY BASE_PATH COOKIE_SECURE MAX_UPLOAD_MB"
+# a value passed here wins; CLEAR_<VAR>=1 drops an existing value (used by installation.sh).
+OPTIONAL_VARS="OLLAMA_URL EMBEDDING_MODEL TZ LLM_PROVIDER OLLAMA_MODEL OPENAI_API_KEY ANTHROPIC_API_KEY BASE_PATH COOKIE_SECURE MAX_UPLOAD_MB"
 
 log() { printf '==> %s\n' "$*"; }
 command -v docker >/dev/null 2>&1 || { echo "Docker not found. Run this script on the Unraid server." >&2; exit 1; }
@@ -69,7 +69,8 @@ docker run -d --name "${QNAME}" --restart unless-stopped --network "${NETWORK}" 
 if docker inspect "${NAME}" >/dev/null 2>&1; then
   OLD_ENV="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${NAME}" 2>/dev/null || true)"
   for v in ${OPTIONAL_VARS}; do
-    if [ -z "${!v:-}" ]; then
+    clear="CLEAR_${v}"
+    if [ -z "${!v:-}" ] && [ "${!clear:-0}" != "1" ]; then
       old="$(printf '%s\n' "${OLD_ENV}" | sed -n "s/^${v}=//p" | head -n 1)"
       [ -n "${old}" ] && printf -v "${v}" '%s' "${old}" && log "Keeping existing setting ${v}"
     fi

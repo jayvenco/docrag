@@ -2,6 +2,14 @@
 
 All notable changes to DocRag are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `installation.sh`: guided Unraid installer that asks for storage, port, time zone, Ollama (external or a bundled
+  `docrag-ollama` container with optional NVIDIA GPU and automatic model pulls), answer model, API keys, a document
+  share and a sub-path, then installs or updates DocRag + Qdrant. `--yes` runs unattended.
+- `scripts/install-unraid.sh` now keeps `OLLAMA_MODEL` on update and accepts `CLEAR_<VAR>=1` to drop a stored value.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
