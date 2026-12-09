@@ -77,6 +77,10 @@ values are offered as defaults. `bash /tmp/installation.sh --yes` runs without q
 variable (`OLLAMA_MODE=bundled LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=...`, see `--help`). An empty API-key
 variable keeps the stored key; set it to `-` to remove it.
 
+**Unraid User Scripts plugin:** add a new script, paste the whole `installation.sh` and fill in the `SETTINGS`
+block at the top (Ollama mode/URL, provider, API keys, share). User Scripts has no terminal for questions, so the
+script runs with those settings, your current values and the defaults. Click **Run Script** to watch the output.
+
 ### Unraid — one command
 
 Open a terminal on the Unraid server:

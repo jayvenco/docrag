@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034  # the SET_* settings are read indirectly
 # DocRag — guided installer for Unraid.
 #
 # Asks a few questions (port, storage, Ollama, answer model, API keys, document share), optionally
@@ -17,7 +18,34 @@
 # OLLAMA_MODEL, EMBEDDING_MODEL, LLM_PROVIDER (ollama|openai|anthropic), OPENAI_API_KEY, ANTHROPIC_API_KEY,
 # ARCHIVE_PATH, BASE_PATH, DATA_DIR, QDRANT_DIR, PUID, PGID, IMAGE_TAG, INSTALLER_URL.
 # Preset an API key to "-" to remove a stored key; an empty or unset preset keeps it.
+#
+# Unraid User Scripts plugin: paste this whole file as a script and fill in the SETTINGS block below.
+# User Scripts has no terminal for questions, so the script then runs with these settings, your current
+# values (on an update) and the defaults.
+
+# ===================== SETTINGS (for User Scripts / --yes; empty = default or current value) =====================
+SET_APPDATA=""            # default /mnt/user/appdata/docrag
+SET_HOST_PORT=""          # default 4949
+SET_TZ=""                 # default: Unraid's time zone, e.g. Europe/Amsterdam
+SET_OLLAMA_MODE=""        # external (your own Ollama) or bundled (run docrag-ollama); default external
+SET_OLLAMA_URL=""         # external only, e.g. http://192.168.1.10:11434
+SET_OLLAMA_GPU=""         # bundled only: auto, yes or no; default auto
+SET_EMBEDDING_MODEL=""    # default nomic-embed-text
+SET_LLM_PROVIDER=""       # ollama, openai or anthropic; default ollama
+SET_OLLAMA_MODEL=""       # default llama3.2
+SET_OPENAI_API_KEY=""     # optional; "-" removes a stored key
+SET_ANTHROPIC_API_KEY=""  # optional; "-" removes a stored key
+SET_ARCHIVE_PATH=""       # optional share to index read-only, e.g. /mnt/user/Documents
+SET_BASE_PATH=""          # optional reverse-proxy sub-path, e.g. /docrag
+SET_INSTALLER_URL=""      # leave empty
+# ==================================================================================================================
+
 set -euo pipefail
+SETTINGS="APPDATA HOST_PORT TZ OLLAMA_MODE OLLAMA_URL OLLAMA_GPU EMBEDDING_MODEL LLM_PROVIDER OLLAMA_MODEL OPENAI_API_KEY ANTHROPIC_API_KEY ARCHIVE_PATH BASE_PATH INSTALLER_URL"
+for v in $SETTINGS; do  # a variable passed in the environment wins over the SETTINGS block
+  s="SET_${v}"
+  if [ -z "${!v:-}" ] && [ -n "${!s}" ]; then printf -v "$v" '%s' "${!s}"; fi
+done
 
 VERSION="1.0.0"
 NAME="docrag"
@@ -31,7 +59,8 @@ ASSUME_YES="${ASSUME_YES:-0}"
 for arg in "$@"; do
   case "$arg" in
     -y|--yes|--non-interactive) ASSUME_YES=1 ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    "") ;;  # Unraid User Scripts passes an empty argument
+    -h|--help) sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -44,6 +73,11 @@ die()  { printf '%sERROR:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
 
 # Questions are read from the terminal, so this also works when the script is piped into bash.
 TTY=""
+case "$0" in
+  /tmp/user.scripts/*|/boot/config/plugins/user.scripts/*)
+    [ "$ASSUME_YES" = "1" ] || echo "Running from User Scripts: no questions, using the SETTINGS block, current values and defaults."
+    ASSUME_YES=1 ;;
+esac
 if [ "$ASSUME_YES" != "1" ]; then
   if [ -r /dev/tty ] && { : </dev/tty; } 2>/dev/null; then TTY=/dev/tty
   else warn "No terminal available; continuing without questions (--yes)."; ASSUME_YES=1; fi
