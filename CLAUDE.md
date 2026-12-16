@@ -21,10 +21,12 @@ Users: just me.
   `docs/screenshots/` (`scripts/dev/screenshots.py`).
 - Conventional commits, semantic version tags (`vX.Y.Z`, version lives in `app/__init__.py`).
 - Single release flow: `main` -> `:latest`.
+- No migration framework: new tables come from `create_all`; new columns on existing tables go in
+  `ADDED_COLUMNS` in `app/database.py` (applied with `ALTER TABLE` at startup).
 
 ## Layout
 - `app/` FastAPI app: `routers/` (pages + `/api/v1`), `services/` (extract, chunking, embeddings, vectorstore,
-  search, llm, rag, ingest worker, sources, backup, scheduler), `templates/`, `static/` (vanilla JS/CSS, fonts).
+  search, rerank, llm, rag, graph (knowledge graph + its worker), ingest worker, sources, backup, scheduler), `templates/`, `static/` (vanilla JS/CSS, fonts).
 - `unraid/` CA templates (`docrag.xml`, `docrag-qdrant.xml`, `icon.png`), `scripts/` (entrypoint, Unraid installer,
   `dev/` helpers), `docs/` (architecture, screenshots), `tests/`.
 

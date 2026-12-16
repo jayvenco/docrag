@@ -104,6 +104,16 @@
     </div>
     <button type="button" class="btn btn-sm" data-test="rerank" style="margin-top:12px">Test (save first)</button>
   </div>
+  <div class="card card-pad section">
+    <h2>Knowledge graph</h2>
+    <p class="small muted" style="margin:4px 0 14px">Model that extracts entities and relationships for projects with a knowledge graph (project → Graph). It is called once per chunk, so a fast, cheap, non-reasoning model works best (e.g. <code>qwen2.5:7b</code>/<code>llama3.1:8b</code> on Ollama, <code>gpt-5-mini</code>, <code>claude-haiku-5-5</code>).</p>
+    <div class="form-grid">
+      <div class="field"><label class="label" for="graph_provider">Extraction provider</label>
+        <select class="select" id="graph_provider" name="graph_provider"><option value="">Same as default provider</option><option value="ollama">Ollama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select></div>
+      <div class="field"><label class="label" for="graph_model">Extraction model <span class="faint">(empty = provider default)</span></label>
+        <input class="input" id="graph_model" name="graph_model" placeholder="e.g. qwen2.5:7b, gpt-5-mini, claude-haiku-5-5"></div>
+    </div>
+  </div>
 </section>
 
 <section id="s-appearance" role="tabpanel" aria-labelledby="t-appearance" class="hidden">

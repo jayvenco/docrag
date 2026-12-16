@@ -84,18 +84,24 @@ def hybrid_search(project_id: int, q: str, top_k: int = 6) -> SearchResult:
     ranked = sorted(fused.values(), key=lambda h: h.score, reverse=True)[:top_k]
     if not ranked:
         return res
+    res.hits = load_hits(ranked)
+    return res
 
+
+def load_hits(ranked: list[Hit], start: int = 1) -> list[dict]:
+    """Turn ranked chunk ids into source dicts (numbered from ``start``)."""
+    out: list[dict] = []
     with SessionLocal() as db:
         chunks = {c.id: c for c in db.query(Chunk).filter(Chunk.id.in_([h.chunk_id for h in ranked])).all()}
         docs = {d.id: d for d in db.query(Document).filter(
             Document.id.in_({c.document_id for c in chunks.values()})).all()}
-    for n, h in enumerate(ranked, start=1):
+    for h in ranked:
         c = chunks.get(h.chunk_id)
         if c is None:
             continue
         d = docs.get(c.document_id)
-        res.hits.append({
-            "n": n,
+        out.append({
+            "n": start + len(out),
             "chunk_id": c.id,
             "document_id": c.document_id,
             "filename": d.filename if d else "?",
@@ -109,4 +115,4 @@ def hybrid_search(project_id: int, q: str, top_k: int = 6) -> SearchResult:
             "keyword_rank": h.keyword_rank,
             "vector_rank": h.vector_rank,
         })
-    return res
+    return out

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import api_principal
 from app.models import Chunk, Conversation, Document, Message, Project, Source
-from app.services import rag
+from app.services import graph, rag
 from app.services import rerank as rerank_service
 from app.services.search import hybrid_search
 from app.services.vectorstore import Qdrant, VectorStoreError
@@ -31,6 +31,8 @@ class ProjectIn(BaseModel):
     llm_model: str | None = Field(None, max_length=120)
     system_prompt: str = Field("", max_length=8000)
     top_k: int | None = Field(None, ge=1, le=30)
+    graph_enabled: bool = False
+    query_mode: str = Field("", pattern="^(|naive|local|global|mix)$")
 
     @field_validator("name")
     @classmethod
@@ -92,6 +94,8 @@ class ChatIn(BaseModel):
     question: str = Field(min_length=1, max_length=8000)
     conversation_id: int | None = None
     stream: bool = False
+    query_mode: str | None = Field(None, pattern="^(naive|local|global|mix)$",
+                                   description="Override the project's retrieval mode for this question")
 
 
 def project_or_404(db: Session, project_id: int) -> Project:
@@ -113,6 +117,7 @@ def project_out(db: Session, p: Project) -> dict:
     return {
         "id": p.id, "name": p.name, "description": p.description, "color": p.color,
         "llm_provider": p.llm_provider, "llm_model": p.llm_model, "system_prompt": p.system_prompt, "top_k": p.top_k,
+        "graph_enabled": bool(p.graph_enabled), "query_mode": p.query_mode or "",
         "created_at": p.created_at.isoformat(), "updated_at": p.updated_at.isoformat(),
         "stats": {"documents": docs, "chunks": chunks, "pending": pending, "errors": errors,
                   "conversations": convs, "sources": srcs},
@@ -142,10 +147,12 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
 def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(get_db)):
     p = project_or_404(db, project_id)
     for k, v in body.model_dump(exclude_unset=True).items():
-        if k in ("name", "description", "color", "system_prompt") and v is None:
+        if k in ("name", "description", "color", "system_prompt", "graph_enabled", "query_mode") and v is None:
             continue
         setattr(p, k, v)
     db.commit()
+    if p.graph_enabled:
+        graph.enqueue(p.id)  # no-op when nothing is left to extract
     return project_out(db, p)
 
 
@@ -182,7 +189,7 @@ def search(project_id: int, q: str = Query(min_length=1, max_length=2000), top_k
                          "`error`, `done`. Otherwise a JSON object with `answer` and `sources`.")
 def chat(project_id: int, body: ChatIn, db: Session = Depends(get_db)):
     project_or_404(db, project_id)
-    events = rag.answer_stream(project_id, body.question, body.conversation_id)
+    events = rag.answer_stream(project_id, body.question, body.conversation_id, body.query_mode)
     if body.stream:
         def sse():
             for ev in events:
@@ -194,7 +201,8 @@ def chat(project_id: int, body: ChatIn, db: Session = Depends(get_db)):
         if ev["type"] == "meta":
             out.update(conversation_id=ev["conversation_id"], sources=ev["sources"], mode=ev["mode"],
                        warning=ev["warning"], provider=ev["provider"], model=ev["model"],
-                       search_query=ev.get("search_query", ""), reranked=ev.get("reranked", False))
+                       search_query=ev.get("search_query", ""), reranked=ev.get("reranked", False),
+                       query_mode=ev.get("query_mode", "naive"), graph=ev.get("graph"))
         elif ev["type"] == "token":
             answer += ev["text"]
         elif ev["type"] == "error":

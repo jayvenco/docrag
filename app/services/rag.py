@@ -8,10 +8,10 @@ from collections.abc import Iterator
 
 from app.database import SessionLocal
 from app.models import Conversation, Message, Project, utcnow
-from app.services import rerank, settings_store
+from app.services import graph, rerank, settings_store
 from app.services.chunking import estimate_tokens
 from app.services.llm import LLMError, complete, resolve, stream_chat
-from app.services.search import hybrid_search
+from app.services.search import Hit, hybrid_search, load_hits
 
 log = logging.getLogger("docrag.rag")
 
@@ -84,7 +84,11 @@ def public_source(h: dict) -> dict:
                                                                                 "rerank_score": h.get("rerank_score")}
 
 
-def answer_stream(project_id: int, question: str, conversation_id: int | None = None) -> Iterator[dict]:
+GRAPH_SHARE = 0.3  # part of the context budget for knowledge-graph facts
+
+
+def answer_stream(project_id: int, question: str, conversation_id: int | None = None,
+                  query_mode: str | None = None) -> Iterator[dict]:
     question = question.strip()
     with SessionLocal() as db:
         project = db.get(Project, project_id)
@@ -113,17 +117,29 @@ def answer_stream(project_id: int, question: str, conversation_id: int | None = 
             yield {"type": "error", "message": str(exc)}
             return
         system = BASE_PROMPT + (f"\n\nProject instructions:\n{project.system_prompt}" if project.system_prompt else "")
+        query_mode = graph.effective_mode(project, query_mode)
 
     search_query = rewrite_query(question, history, provider, model)
     result = hybrid_search(project_id, search_query, rerank.candidate_pool(top_k))
     result.hits, rerank_warning = rerank.rerank(search_query, result.hits, top_k, provider, model)
     reranked = rerank.enabled() and not rerank_warning and bool(result.hits)
     result.warning = " ".join(w for w in (result.warning, rerank_warning) if w)
-    result.hits = fit_budget(result.hits, settings_store.get("max_context_tokens"))
+    budget = settings_store.get("max_context_tokens")
+    graph_text, graph_info = "", None
+    if query_mode != "naive":
+        ctx = graph.query_graph(project_id, search_query, [h["chunk_id"] for h in result.hits], query_mode)
+        graph_text = ctx.text(int(budget * GRAPH_SHARE))
+        graph_info = ctx.summary()
+        # chunks that back the top entities/relationships become extra citable sources
+        extra = max(2, top_k // 2)
+        result.hits += load_hits([Hit(cid, 0.0) for cid in ctx.chunk_ids[:extra]], start=len(result.hits) + 1)
+        budget -= estimate_tokens(graph_text) if graph_text else 0
+    result.hits = fit_budget(result.hits, max(500, budget))
     sources = [public_source(h) for h in result.hits]
     yield {"type": "meta", "conversation_id": conv_id, "sources": sources, "mode": result.mode,
            "warning": result.warning, "provider": provider, "model": model,
-           "search_query": search_query if search_query != question else "", "reranked": reranked}
+           "search_query": search_query if search_query != question else "", "reranked": reranked,
+           "query_mode": query_mode, "graph": graph_info}
 
     answer, error = "", ""
     if not result.hits:
@@ -131,6 +147,9 @@ def answer_stream(project_id: int, question: str, conversation_id: int | None = 
         yield {"type": "token", "text": answer}
     else:
         prompt = f"Sources:\n\n{build_context(result.hits)}\n\nQuestion: {question}"
+        if graph_text:
+            prompt = (f"Knowledge graph of these documents (background to connect facts; cite the numbered sources "
+                      f"below, not this list):\n{graph_text}\n\n{prompt}")
         try:
             for piece in stream_chat(system, [*history, {"role": "user", "content": prompt}], provider, model):
                 answer += piece

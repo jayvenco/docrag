@@ -35,6 +35,8 @@ SCHEMA: dict[str, tuple[type, Any, bool]] = {
     "max_context_tokens": (int, lambda: 6000, False),
     "query_rewrite": (bool, lambda: True, False),
     "rerank_mode": (str, lambda: "off", False),
+    "graph_provider": (str, lambda: "", False),
+    "graph_model": (str, lambda: "", False),
     "rerank_url": (str, lambda: "", False),
     "rerank_model": (str, lambda: "", False),
     "rerank_api_key": (str, lambda: "", True),
@@ -58,7 +60,8 @@ LIMITS = {
     "backup_keep": (1, 100),
 }
 CHOICES = {"llm_provider": ("ollama", "openai", "anthropic"), "vision_provider": ("", "ollama", "openai", "anthropic"),
-           "image_mode": ("auto", "vision", "ocr"), "rerank_mode": ("off", "endpoint", "llm")}
+           "image_mode": ("auto", "vision", "ocr"), "rerank_mode": ("off", "endpoint", "llm"),
+           "graph_provider": ("", "ollama", "openai", "anthropic")}
 URL_KEYS = ("qdrant_url", "ollama_url", "openai_base_url", "rerank_url")
 OPTIONAL_URL_KEYS = ("rerank_url",)
 
