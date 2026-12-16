@@ -41,7 +41,7 @@ Content-Type: application/json
 | | `GET /documents/{id}/download` | original file (binary) |
 | | `POST /documents/{id}/reindex` | extract + embed again |
 | Search | `GET /projects/{id}/search?q=…&top_k=8` | hybrid (BM25 + vectors); `mode` tells which ran |
-| Chat | `POST /projects/{id}/chat` | `{question, conversation_id?, stream?}` → `{answer, sources[], conversation_id, message_id, provider, model, mode, warning, error}` |
+| Chat | `POST /projects/{id}/chat` | `{question, conversation_id?, stream?}` → `{answer, sources[], conversation_id, message_id, provider, model, mode, warning, search_query, error}` (`search_query` is the rewritten query used for a follow-up, else empty) |
 | Conversations | `GET /projects/{id}/conversations` | |
 | | `GET/PATCH/DELETE /conversations/{id}` | `PATCH {title}`; GET includes messages with sources |
 | Archives | `GET/POST /projects/{id}/sources` | `{name, kind: "folder"\|"smb", path, smb_host, smb_share, smb_username, smb_password, extensions, recursive, schedule: manual\|hourly\|daily\|weekly}` |
@@ -59,7 +59,7 @@ Content-Type: application/json
 
 ### Streaming chat
 With `"stream": true` the response is `text/event-stream`. Each event is `data: {json}`:
-`{"type":"meta","sources":[…],"conversation_id":…}` → many `{"type":"token","text":"…"}` →
+`{"type":"meta","sources":[…],"conversation_id":…,"search_query":"…"}` → many `{"type":"token","text":"…"}` →
 optional `{"type":"error","message":"…"}` → `{"type":"done","message_id":…}`.
 Citations in the answer look like `[1]` and refer to `sources[].n`.
 

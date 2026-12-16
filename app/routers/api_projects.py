@@ -186,7 +186,8 @@ def chat(project_id: int, body: ChatIn, db: Session = Depends(get_db)):
     for ev in events:
         if ev["type"] == "meta":
             out.update(conversation_id=ev["conversation_id"], sources=ev["sources"], mode=ev["mode"],
-                       warning=ev["warning"], provider=ev["provider"], model=ev["model"])
+                       warning=ev["warning"], provider=ev["provider"], model=ev["model"],
+                       search_query=ev.get("search_query", ""))
         elif ev["type"] == "token":
             answer += ev["text"]
         elif ev["type"] == "error":

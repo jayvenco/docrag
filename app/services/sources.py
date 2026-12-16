@@ -187,8 +187,10 @@ def _sync(source_id: int) -> dict:
         source.last_status = status
         source.last_sync_at = utcnow()
         db.commit()
-        for doc in added + updated:
+        for doc in added:
             enqueue(doc.id, "full")
+        for doc in updated:
+            enqueue(doc.id, "sync")  # skips re-indexing when only the timestamp changed
     for did in removed:
         try:
             Qdrant().delete_by("document_id", did)

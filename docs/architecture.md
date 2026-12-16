@@ -29,12 +29,15 @@ triggers), `conversations`, `messages` (with cited sources as JSON), `api_tokens
 
 ## Ingestion
 1. **Extract** (`services/extract.py`): pypdf per page, python-docx paragraphs + tables, antiword for `.doc`,
-   CSV in groups of 25 rows rendered as `column: value`, Markdown/text as-is, web pages via a stdlib HTML-to-text
+   CSV in groups of 25 rows rendered as `column: value`, Markdown/text as-is (Markdown `#` headings and Word heading
+   styles are recorded as section breadcrumbs such as `Install › Docker`), web pages via a stdlib HTML-to-text
    parser, images through a vision model (default) or Tesseract (optional `WITH_OCR=true` build).
 2. **Chunk** (`services/chunking.py`): sentence/paragraph-aware packing to ~600 tokens (≈4 chars/token) with ~80
-   tokens overlap. Each chunk keeps `page`, `location` ("page 3", "rows 2-26"), `char_start/char_end`.
+   tokens overlap. Each chunk keeps `page`, `location` ("page 3", "rows 2-26", or the section breadcrumb for
+   Markdown/Word), `char_start/char_end`.
 3. **Store**: chunks go to SQLite and the FTS5 index immediately → keyword search works right away.
-4. **Embed**: batches of 32 via Ollama `/api/embed` (nomic models get `search_document:`/`search_query:` prefixes),
+4. **Embed**: batches of 32 via Ollama `/api/embed` (nomic models get `search_document:`/`search_query:` prefixes;
+   Markdown/Word chunks are embedded with their section breadcrumb in front, so a passage keeps its context),
    upserted into one Qdrant collection `docrag_chunks` (cosine) with `project_id`/`document_id` payload indexes.
    If Ollama/Qdrant is down the document stays "keyword only" and the scheduler retries every ~10 minutes.
 
@@ -44,7 +47,10 @@ without re-extracting files.
 
 ## Retrieval and answers
 `services/search.py` runs BM25 (`bm25(chunks_fts)`) and a Qdrant query (filtered by project) and merges both with
-**reciprocal rank fusion** (k=60). The top-k chunks are numbered `[1]…[k]` and sent with the question and the last
+**reciprocal rank fusion** (k=60). In a conversation, a follow-up question is first rewritten by the chat model into a
+standalone search query using the recent turns (setting `query_rewrite`, on by default; the original question is used
+if that call fails). The top-k chunks are cut to the context budget (`max_context_tokens`, default 6000, best-ranked
+first, at least one), numbered `[1]…[k]` and sent with the question and the last
 few turns to the generation model (`services/llm.py`: Ollama `/api/chat`, OpenAI `/chat/completions`, Anthropic
 `/v1/messages`; all streamed over plain HTTP). The model must cite with `[n]`; the UI turns those into buttons that
 open the exact chunk with its neighbours. Generation errors are shown with the sources that were found.
@@ -52,7 +58,8 @@ open the exact chunk with its neighbours. Generation errors are shown with the s
 ## Archives
 A source is either a folder inside the container (map an Unraid share read-only to e.g. `/app/archive`) or a direct
 SMB share (`smbprotocol`, pure Python). A sync compares path, size and mtime: new files are added, changed ones
-re-indexed, missing ones removed. Files are read in place, never copied.
+re-indexed, missing ones removed. A changed file whose SHA-256 still matches the indexed content (only the timestamp
+moved, e.g. after a copy or restore) keeps its chunks and vectors instead of being re-extracted and re-embedded. Files are read in place, never copied.
 
 ## Backups
 `services/backup.py` writes `docrag-backup-YYYYmmdd-HHMMSS.zip` to `/app/data/backup`:

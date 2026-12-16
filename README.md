@@ -33,9 +33,12 @@ and get answers that cite the exact passages they came from — with local Ollam
 - **Projects** — each with its own documents, archives, conversations, colour and optional model override.
 - **Many sources** — PDF, Word (`.docx` and legacy `.doc`), CSV/TSV, Markdown/text, images and web pages (URL).
 - **Document archives** — index a mounted share (recommended) or connect directly to an **SMB** share; sync on demand
-  or hourly/daily/weekly. New, changed and deleted files are picked up automatically.
+  or hourly/daily/weekly. New, changed and deleted files are picked up automatically; files whose content did not
+  change are not re-indexed.
 - **Solid retrieval** — ~600-token chunks with overlap; every chunk stores its file, page/row range and offsets.
-  **Hybrid search** combines SQLite FTS5 (BM25) with Qdrant vectors via reciprocal rank fusion.
+  **Hybrid search** combines SQLite FTS5 (BM25) with Qdrant vectors via reciprocal rank fusion. Markdown and Word
+  chunks know their section heading; follow-up questions are rewritten into a standalone search query; a context
+  budget keeps small local models from overflowing.
 - **Answers with sources** — streaming chat, inline `[n]` citations, a source viewer and download of the original.
 - **Your choice of model** — Ollama (local), OpenAI (ChatGPT) or Anthropic (Claude, default `claude-sonnet-5-5`),
   set globally or per project. Embeddings always run locally on Ollama (`nomic-embed-text` by default).
