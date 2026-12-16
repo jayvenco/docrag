@@ -48,6 +48,9 @@ without re-extracting files.
 few turns to the generation model (`services/llm.py`: Ollama `/api/chat`, OpenAI `/chat/completions`, Anthropic
 `/v1/messages`; all streamed over plain HTTP). The model must cite with `[n]`; the UI turns those into buttons that
 open the exact chunk with its neighbours. Generation errors are shown with the sources that were found.
+The model pickers for OpenAI and Anthropic are filled from each provider's `GET /v1/models` with the configured key
+(`llm.list_models`, cached 10 minutes in memory; non-chat OpenAI models are filtered out). A missing or rejected key
+falls back to a built-in suggestion list, and the fields stay free text.
 
 ## Archives
 A source is either a folder inside the container (map an Unraid share read-only to e.g. `/app/archive`) or a direct

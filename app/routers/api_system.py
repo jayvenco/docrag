@@ -22,7 +22,7 @@ from app.security import hash_token, new_api_token
 from app.services import backup, ingest, settings_store, updates
 from app.services.embeddings import EmbeddingError, ollama_status
 from app.services.extract import ocr_available
-from app.services.llm import PROVIDERS, test_provider
+from app.services.llm import PROVIDERS, list_models, test_provider
 from app.services.vectorstore import Qdrant, VectorStoreError
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(api_principal)])
@@ -94,6 +94,14 @@ def models():
     return {"providers": list(PROVIDERS), "ollama": ollama_status().get("models", []),
             "defaults": {p: settings_store.get(f"{p}_model") for p in PROVIDERS},
             "default_provider": settings_store.get("llm_provider")}
+
+
+@router.get("/models/{provider}", tags=["Settings"],
+            summary="Models available from OpenAI or Anthropic for the configured API key")
+def provider_models(provider: str, refresh: bool = Query(False, description="Bypass the 10-minute cache")):
+    if provider not in ("openai", "anthropic"):
+        raise HTTPException(404, "Use openai or anthropic; Ollama models are listed by GET /models.")
+    return list_models(provider, refresh=refresh)
 
 
 # Index -------------------------------------------------------------------------

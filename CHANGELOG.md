@@ -2,6 +2,12 @@
 
 All notable changes to DocRag are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Settings → Models and the project model override now list the OpenAI and Anthropic models available to the configured API key, fetched live from each provider's models API (cached for 10 minutes, with a Refresh link). Without a key, or when the key is rejected, a short list of common models is suggested and any model id can still be typed.
+- `GET /api/v1/models/{openai|anthropic}` returns that list.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

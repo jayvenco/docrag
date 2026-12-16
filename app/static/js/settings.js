@@ -28,11 +28,22 @@
     banner.classList.toggle('hidden', !i.needs_reindex);
     if (i.needs_reindex) $('#reindex-text').textContent = `Index uses ${i.indexed_model}, settings say ${i.embedding_model}. Rebuild to enable semantic search again.`;
   }
+  async function loadProviderModels(provider, refresh) {
+    const hint = $(`[data-models-hint="${provider}"]`);
+    hint.textContent = 'Loading models…';
+    try {
+      const r = await api(`/models/${provider}${refresh ? '?refresh=true' : ''}`);
+      $(`#${provider}-models`).innerHTML = r.models.map((x) => `<option value="${esc(x)}">`).join('');
+      hint.textContent = r.source === 'live' ? `${r.models.length} models available for this key.` : `Suggestions only: ${r.error || 'model list unavailable.'}`;
+      hint.title = r.error || '';
+    } catch (err) { hint.textContent = 'Could not load models; type a model id.'; }
+  }
   async function load() {
     fill(await api('/settings'));
     loadIndex().catch(() => {});
     api('/status').then((st) => { $('#ocr-state').textContent = st.ocr_available ? 'installed in this container' : 'not installed in this container'; }).catch(() => {});
     api('/models').then((m) => { $('#ollama-models').innerHTML = m.ollama.map((x) => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
+    ['openai', 'anthropic'].forEach((p) => loadProviderModels(p, false));
   }
 
   form.addEventListener('submit', async (e) => {
@@ -48,12 +59,16 @@
       const r = await api('/settings', { method: 'PATCH', body });
       fill(r.settings);
       toast('Settings saved', 'ok');
+      if ('openai_api_key' in body || 'openai_base_url' in body) loadProviderModels('openai', true);
+      if ('anthropic_api_key' in body) loadProviderModels('anthropic', true);
       loadIndex().catch(() => {});
       if (r.index.needs_reindex) showTab('index');
     } catch (err) { toast(err.message, 'err', 7000); }
   });
 
   document.addEventListener('click', async (e) => {
+    const rm = e.target.closest('[data-refresh-models]');
+    if (rm) { loadProviderModels(rm.dataset.refreshModels, true); return; }
     const t = e.target.closest('[data-test]');
     if (t) {
       const target = t.dataset.test;
