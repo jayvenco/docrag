@@ -8,6 +8,11 @@ All notable changes to DocRag are documented here. The format follows [Keep a Ch
 - Follow-up questions are rewritten into a standalone search query from the recent conversation before searching
   (Settings → Chunking & retrieval, on by default). The chat shows the query that was searched; the API returns it as
   `search_query`.
+- Optional reranking (Settings → Index → Reranking): hybrid search gathers a wider candidate pool (3× top-k, 20–50)
+  and a reranker keeps the best ones. Works with any rerank API (Hugging Face TEI `…/rerank`, or Cohere-style
+  `…/v1/rerank` from Infinity, llama.cpp, vLLM, Jina, Cohere) or with the chat model itself. Falls back to the search
+  order if the reranker fails. Chat shows a "reranked" badge; sources carry `rerank_score`; `GET /search` takes
+  `rerank=false` to skip it.
 - Context budget (`max_context_tokens`, default 6000): only the best-ranked sources that fit are sent to the model.
 - Markdown headings and Word heading styles are kept as section breadcrumbs (`Install › Docker`) on every chunk: shown
   as the source location, given to the model and embedded with the chunk. Re-index existing Markdown/Word documents

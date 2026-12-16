@@ -15,6 +15,7 @@ from app.database import get_db
 from app.deps import api_principal
 from app.models import Chunk, Conversation, Document, Message, Project, Source
 from app.services import rag
+from app.services import rerank as rerank_service
 from app.services.search import hybrid_search
 from app.services.vectorstore import Qdrant, VectorStoreError
 
@@ -164,10 +165,16 @@ def delete_project(project_id: int, db: Session = Depends(get_db)):
 # Search & chat -----------------------------------------------------------------
 @router.get("/projects/{project_id}/search", summary="Hybrid search (keywords + vectors) in a project")
 def search(project_id: int, q: str = Query(min_length=1, max_length=2000), top_k: int = Query(8, ge=1, le=50),
+           rerank: bool = Query(True, description="Apply the configured reranker (if any)"),
            db: Session = Depends(get_db)):
-    project_or_404(db, project_id)
-    res = hybrid_search(project_id, q, top_k)
-    return {"query": q, "mode": res.mode, "warning": res.warning, "results": res.hits}
+    p = project_or_404(db, project_id)
+    reranked = rerank and rerank_service.enabled()
+    res = hybrid_search(project_id, q, rerank_service.candidate_pool(top_k) if reranked else top_k)
+    if reranked:
+        res.hits, warning = rerank_service.rerank(q, res.hits, top_k, p.llm_provider or None, p.llm_model or None)
+        res.warning = " ".join(w for w in (res.warning, warning) if w)
+        reranked = not warning
+    return {"query": q, "mode": res.mode, "warning": res.warning, "reranked": reranked, "results": res.hits}
 
 
 @router.post("/projects/{project_id}/chat", summary="Ask a question; answer cites its sources",
@@ -187,7 +194,7 @@ def chat(project_id: int, body: ChatIn, db: Session = Depends(get_db)):
         if ev["type"] == "meta":
             out.update(conversation_id=ev["conversation_id"], sources=ev["sources"], mode=ev["mode"],
                        warning=ev["warning"], provider=ev["provider"], model=ev["model"],
-                       search_query=ev.get("search_query", ""))
+                       search_query=ev.get("search_query", ""), reranked=ev.get("reranked", False))
         elif ev["type"] == "token":
             answer += ev["text"]
         elif ev["type"] == "error":

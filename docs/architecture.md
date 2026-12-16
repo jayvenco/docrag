@@ -49,7 +49,11 @@ without re-extracting files.
 `services/search.py` runs BM25 (`bm25(chunks_fts)`) and a Qdrant query (filtered by project) and merges both with
 **reciprocal rank fusion** (k=60). In a conversation, a follow-up question is first rewritten by the chat model into a
 standalone search query using the recent turns (setting `query_rewrite`, on by default; the original question is used
-if that call fails). The top-k chunks are cut to the context budget (`max_context_tokens`, default 6000, best-ranked
+if that call fails). With reranking on (`services/rerank.py`, setting
+`rerank_mode`: `endpoint` or `llm`), a wider pool of fused candidates (3× top-k, 20–50) is scored against the query
+by a rerank API (Cohere-style `{query, documents}` first, TEI-style `{query, texts}` as fallback; plain HTTP, no SDK)
+or by the chat model in one JSON-scoring call, and the best top-k are kept; any failure keeps the RRF order with a
+warning. The chunks are then cut to the context budget (`max_context_tokens`, default 6000, best-ranked
 first, at least one), numbered `[1]…[k]` and sent with the question and the last
 few turns to the generation model (`services/llm.py`: Ollama `/api/chat`, OpenAI `/chat/completions`, Anthropic
 `/v1/messages`; all streamed over plain HTTP). The model must cite with `[n]`; the UI turns those into buttons that

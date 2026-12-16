@@ -38,7 +38,8 @@ and get answers that cite the exact passages they came from — with local Ollam
 - **Solid retrieval** — ~600-token chunks with overlap; every chunk stores its file, page/row range and offsets.
   **Hybrid search** combines SQLite FTS5 (BM25) with Qdrant vectors via reciprocal rank fusion. Markdown and Word
   chunks know their section heading; follow-up questions are rewritten into a standalone search query; a context
-  budget keeps small local models from overflowing.
+  budget keeps small local models from overflowing. Optional **reranking** through a rerank API (e.g.
+  `BAAI/bge-reranker-v2-m3` on TEI/Infinity/llama.cpp) or the chat model.
 - **Answers with sources** — streaming chat, inline `[n]` citations, a source viewer and download of the original.
 - **Your choice of model** — Ollama (local), OpenAI (ChatGPT) or Anthropic (Claude, default `claude-sonnet-5-5`),
   set globally or per project. Embeddings always run locally on Ollama (`nomic-embed-text` by default).
@@ -153,6 +154,18 @@ Claude and the default OpenAI models work out of the box; for Ollama set **Setti
 model** to e.g. `llama3.2-vision`, `gemma3` or `qwen2.5vl`. This keeps the image ~100 MB smaller than bundling OCR.
 For offline OCR build with Tesseract: `docker build --build-arg WITH_OCR=true -t docrag:ocr .` and choose
 *Tesseract OCR* (or *Automatic*). Vision accepts PNG, JPEG, GIF and WebP; TIFF/BMP need the OCR build.
+
+### Reranking (optional)
+Settings → Index → **Reranking**. `Chat model` needs nothing extra. For the best results run a small reranker next to
+DocRag, for example Hugging Face Text Embeddings Inference on the CPU:
+
+```bash
+docker run -d --name docrag-reranker -p 8081:80 -v /mnt/user/appdata/docrag/reranker:/data \
+  ghcr.io/huggingface/text-embeddings-inference:cpu-latest --model-id BAAI/bge-reranker-v2-m3
+```
+
+Then choose `Rerank API endpoint`, set the URL to `http://<unraid-ip>:8081/rerank`, save and press **Test**.
+Infinity, llama.cpp server, vLLM, Jina and Cohere work too (`…/v1/rerank`, set the model name).
 
 ### Limits worth knowing
 - Scanned PDFs without a text layer are not OCR'd (they are reported as such) — export pages as images instead.

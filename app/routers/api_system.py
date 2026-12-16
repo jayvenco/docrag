@@ -68,7 +68,7 @@ def patch_settings(body: dict):
 
 
 class TestIn(BaseModel):
-    target: str = Field(pattern="^(qdrant|ollama|embedding|ollama_llm|openai|anthropic)$")
+    target: str = Field(pattern="^(qdrant|ollama|embedding|ollama_llm|openai|anthropic|rerank)$")
     model: str | None = None
 
 
@@ -85,8 +85,27 @@ def test_connection(body: TestIn):
             return {"ok": True, "model": settings_store.get("embedding_model"), "vector_size": probe_dimension()}
         except EmbeddingError as exc:
             return {"ok": False, "error": str(exc)}
+    if body.target == "rerank":
+        return _test_rerank()
     provider = "ollama" if body.target == "ollama_llm" else body.target
     return test_provider(provider, body.model)
+
+
+def _test_rerank() -> dict:
+    from app.services import rerank
+
+    mode = settings_store.get("rerank_mode")
+    docs = ["Paris is the capital of France.", "Bananas are rich in potassium."]
+    try:
+        if mode == "llm":
+            scores = rerank.llm_scores("What is the capital of France?", docs, None, None)
+        else:
+            scores = rerank.endpoint_scores("What is the capital of France?", docs, timeout=15)
+    except rerank.RerankError as exc:
+        return {"ok": False, "error": str(exc)}
+    shown = [None if s == float("-inf") else s for s in scores]
+    return {"ok": scores[0] > scores[1], "mode": mode, "scores": shown,
+            **({} if scores[0] > scores[1] else {"error": "The reranker ranked the wrong passage first"})}
 
 
 @router.get("/models", tags=["Settings"], summary="Available providers and local Ollama models")
