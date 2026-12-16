@@ -156,7 +156,7 @@ For offline OCR build with Tesseract: `docker build --build-arg WITH_OCR=true -t
 *Tesseract OCR* (or *Automatic*). Vision accepts PNG, JPEG, GIF and WebP; TIFF/BMP need the OCR build.
 
 ### Reranking (optional)
-Settings → Index → **Reranking**. `Chat model` needs nothing extra. For the best results run a small reranker next to
+Settings → Index & retrieval → **Reranking**. `Chat model` needs nothing extra. For the best results run a small reranker next to
 DocRag, for example Hugging Face Text Embeddings Inference on the CPU:
 
 ```bash
