@@ -27,15 +27,16 @@
     <div class="card card-pad">
       <div class="row"><h3>OpenAI</h3><span class="spacer"></span><span class="badge" data-test-result="openai">not tested</span></div>
       <div class="field" style="margin-top:12px"><label class="label" for="openai_api_key">API key</label><input class="input" id="openai_api_key" name="openai_api_key" type="password" placeholder="sk-…"></div>
-      <div class="field"><label class="label" for="openai_model">Model</label><input class="input" id="openai_model" name="openai_model" placeholder="gpt-5-mini"></div>
+      <div class="field"><label class="label" for="openai_model">Model</label><input class="input" id="openai_model" name="openai_model" list="openai-models" placeholder="gpt-5-mini"><datalist id="openai-models"></datalist>
+        <span class="hint"><span data-models-hint="openai">Loading models…</span> <button type="button" class="link" data-refresh-models="openai">Refresh</button></span></div>
       <div class="field"><label class="label" for="openai_base_url">Base URL <span class="faint">(OpenAI-compatible)</span></label><input class="input" id="openai_base_url" name="openai_base_url"></div>
       <button type="button" class="btn btn-sm" data-test="openai" style="margin-top:12px">Test</button>
     </div>
     <div class="card card-pad">
       <div class="row"><h3>Anthropic</h3><span class="spacer"></span><span class="badge" data-test-result="anthropic">not tested</span></div>
       <div class="field" style="margin-top:12px"><label class="label" for="anthropic_api_key">API key</label><input class="input" id="anthropic_api_key" name="anthropic_api_key" type="password" placeholder="sk-ant-…"></div>
-      <div class="field"><label class="label" for="anthropic_model">Model</label><input class="input" id="anthropic_model" name="anthropic_model" list="claude-models" placeholder="claude-sonnet-5-5">
-        <datalist id="claude-models"><option value="claude-sonnet-5-5"><option value="claude-opus-5-5"><option value="claude-haiku-5-5"></datalist></div>
+      <div class="field"><label class="label" for="anthropic_model">Model</label><input class="input" id="anthropic_model" name="anthropic_model" list="anthropic-models" placeholder="claude-sonnet-5-5"><datalist id="anthropic-models"></datalist>
+        <span class="hint"><span data-models-hint="anthropic">Loading models…</span> <button type="button" class="link" data-refresh-models="anthropic">Refresh</button></span></div>
       <button type="button" class="btn btn-sm" data-test="anthropic" style="margin-top:12px">Test</button>
     </div>
   </div>

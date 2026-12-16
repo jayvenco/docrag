@@ -6,7 +6,10 @@ All providers stream tokens. No vendor SDKs, to keep the image small.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import threading
+import time
 from collections.abc import Iterator
 
 import httpx
@@ -16,6 +19,19 @@ from app.services import settings_store
 PROVIDERS = ("ollama", "openai", "anthropic")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_MODELS_URL = "https://api.anthropic.com/v1/models"
+
+# Shown when a provider's model list cannot be fetched (no key, offline, ...). Any model id can still be typed.
+FALLBACK_MODELS = {
+    "openai": ["gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini"],
+    "anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+}
+# OpenAI's /models lists every model of the account; these are not usable for chat completions.
+_OPENAI_NON_CHAT = ("embedding", "whisper", "tts", "dall-e", "davinci", "babbage", "moderation", "realtime",
+                    "transcribe", "audio", "image", "search", "computer-use", "codex", "sora")
+MODEL_CACHE_SECONDS = 600
+_model_cache: dict[str, tuple[float, list[str]]] = {}
+_model_lock = threading.Lock()
 
 
 class LLMError(Exception):
@@ -138,6 +154,63 @@ def test_provider(provider: str, model: str | None = None) -> dict:
         return {"ok": True, "provider": provider, "model": resolve(provider, model)[1], "reply": text.strip()[:80]}
     except LLMError as exc:
         return {"ok": False, "provider": provider, "error": str(exc)}
+
+
+def _fetch_openai_models(key: str, base: str) -> list[str]:
+    r = httpx.get(f"{base}/models", headers={"Authorization": f"Bearer {key}"}, timeout=15)
+    if r.status_code >= 400:
+        raise _http_error("openai", r.status_code, r.text, "")
+    ids = [m["id"] for m in r.json().get("data", []) if m.get("id")]
+    if "api.openai.com" in base:  # compatible servers (LM Studio, vLLM, ...) only list what they serve
+        ids = [i for i in ids if not any(x in i for x in _OPENAI_NON_CHAT)]
+    return sorted(set(ids), key=lambda i: (not i.startswith(("gpt-", "o")), i))
+
+
+def _fetch_anthropic_models(key: str) -> list[str]:
+    headers = {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
+    ids: list[str] = []
+    params: dict = {"limit": 1000}
+    for _ in range(10):  # pagination guard
+        r = httpx.get(ANTHROPIC_MODELS_URL, headers=headers, params=params, timeout=15)
+        if r.status_code >= 400:
+            raise _http_error("anthropic", r.status_code, r.text, "")
+        data = r.json()
+        ids += [m["id"] for m in data.get("data", []) if m.get("id")]  # newest first
+        if not data.get("has_more") or not data.get("last_id"):
+            break
+        params["after_id"] = data["last_id"]
+    return ids
+
+
+def list_models(provider: str, refresh: bool = False) -> dict:
+    """Models a cloud provider offers to the configured API key, with a fallback list when that fails.
+
+    Returns {"provider", "models", "source": "live"|"fallback", "error"?}. Live results are cached for 10 minutes
+    per key/base URL so opening Settings does not hit the provider every time.
+    """
+    if provider not in FALLBACK_MODELS:
+        raise LLMError(f"Unknown provider {provider}")
+    key = settings_store.get(f"{provider}_api_key")
+    base = settings_store.get("openai_base_url").rstrip("/") if provider == "openai" else ANTHROPIC_MODELS_URL
+    fallback = {"provider": provider, "models": FALLBACK_MODELS[provider], "source": "fallback"}
+    if not key:
+        return {**fallback, "error": "No API key configured; showing common models."}
+    cache_key = provider + ":" + hashlib.sha256(f"{key}|{base}".encode()).hexdigest()
+    with _model_lock:
+        hit = _model_cache.get(cache_key)
+        if hit and not refresh and time.monotonic() - hit[0] < MODEL_CACHE_SECONDS:
+            return {"provider": provider, "models": hit[1], "source": "live"}
+    try:
+        models = _fetch_openai_models(key, base) if provider == "openai" else _fetch_anthropic_models(key)
+    except LLMError as exc:
+        return {**fallback, "error": str(exc)}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        return {**fallback, "error": f"Could not fetch the model list ({exc.__class__.__name__})."}
+    if not models:
+        return {**fallback, "error": "The provider returned no models."}
+    with _model_lock:
+        _model_cache[cache_key] = (time.monotonic(), models)
+    return {"provider": provider, "models": models, "source": "live"}
 
 
 VISION_PROMPT = ("Transcribe all text visible in this image exactly, keeping line breaks and table structure (OCR). "

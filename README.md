@@ -112,7 +112,8 @@ docker run -d --name docrag --network docrag-net --restart unless-stopped -p 494
 
 1. Sign in with **`admin` / `admin`** — you must choose a new password (and may rename the account).
 2. **Settings → Models**: check the Ollama URL, pick the default provider and enter API keys if you use ChatGPT or
-   Claude. Use the **Test** buttons. **Settings → Index**: test the embedding model and Qdrant.
+   Claude. Once a key is saved, the model fields list every model that key can use (fetched live from OpenAI or
+   Anthropic; **Refresh** reloads the list, and any model id can still be typed). Use the **Test** buttons. **Settings → Index**: test the embedding model and Qdrant.
 3. Create a project, drop in files (or add a URL), or connect an archive under **Archives**, then ask away.
 
 ## Configuration

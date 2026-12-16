@@ -54,9 +54,9 @@
   });
   $('#pf-provider').addEventListener('change', async (e) => {
     const dl = $('#model-suggestions'); dl.innerHTML = '';
-    const opts = { anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], openai: ['gpt-5-mini', 'gpt-5'] }[e.target.value];
-    if (opts) dl.innerHTML = opts.map((o) => `<option value="${o}">`).join('');
-    else if (e.target.value === 'ollama') {
+    if (e.target.value === 'openai' || e.target.value === 'anthropic') {
+      try { const m = await api(`/models/${e.target.value}`); dl.innerHTML = m.models.map((o) => `<option value="${esc(o)}">`).join(''); } catch (_) { /* offline */ }
+    } else if (e.target.value === 'ollama') {
       try { const m = await api('/models'); dl.innerHTML = m.ollama.map((o) => `<option value="${esc(o)}">`).join(''); } catch (_) { /* offline */ }
     }
   });

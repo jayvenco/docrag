@@ -50,6 +50,7 @@ Content-Type: application/json
 | Settings | `GET /settings` · `PATCH /settings` | secrets are masked (`••••1234`); sending a masked value keeps it |
 | | `POST /settings/test` | `{target: qdrant\|ollama\|embedding\|ollama_llm\|openai\|anthropic, model?}` |
 | | `GET /models` | providers, default models, models present in Ollama |
+| | `GET /models/{openai\|anthropic}?refresh=` | models available to the configured API key, fetched live from the provider (cached 10 min); `{models, source: live\|fallback, error?}`, with a built-in suggestion list when the key is missing or rejected |
 | Index | `GET /index` · `POST /index/reindex` · `POST /index/retry` | rebuild after an embedding model change |
 | Backups | `GET /backups` · `POST /backups` | create now |
 | | `GET /backups/{name}` (download) · `DELETE /backups/{name}` | |
