@@ -59,6 +59,31 @@ few turns to the generation model (`services/llm.py`: Ollama `/api/chat`, OpenAI
 `/v1/messages`; all streamed over plain HTTP). The model must cite with `[n]`; the UI turns those into buttons that
 open the exact chunk with its neighbours. Generation errors are shown with the sources that were found.
 
+## Knowledge graph (optional)
+`services/graph.py`, inspired by LightRAG. Tables: `graph_entities` (per project, unique normalised name),
+`graph_relations` (undirected pair), `graph_mentions` / `graph_relation_mentions` (one row per chunk with that
+chunk's description, keywords and strength), `graph_chunk_state` (processed / failed per chunk) and `graph_cache`
+(extraction results by SHA-256 of prompt version, model, section and chunk text). FTS5 indexes `graph_entities_fts`
+(names) and `graph_rel_fts` (relationship keywords + descriptions). Because every fact hangs off a chunk with
+`ON DELETE CASCADE`, re-indexing or deleting a document removes exactly its facts; orphans are pruned after builds
+and every ~10 minutes. New columns on `projects` (`graph_enabled`, `query_mode`) are added at startup by a small
+`ALTER TABLE` step in `database.init_db`.
+
+Indexing: a separate `graph-worker` thread takes graph-enabled projects and sends each unprocessed chunk once to the
+extraction model (`graph_provider`/`graph_model`, default the chat model) with a JSON prompt (entities: name, type,
+description; relations: source, target, keywords, description, strength). Replies are parsed tolerantly (code fences,
+`<think>` blocks, one retry for broken JSON). An unreachable model pauses the build without marking chunks failed;
+the scheduler and the ingest worker resume it.
+
+Querying (`rag.answer_stream`, mode from the request, the project or `mix` when the graph is on):
+- `naive`: chunks only.
+- `local`: entities mentioned in the best chunks (rank-weighted) plus entity-name FTS matches on the query, with
+  their strongest 1-hop relationships.
+- `global`: relationship FTS matches (keywords/descriptions) plus relationships in the best chunks, with their
+  endpoint entities.
+- `mix`: both. The graph facts (≤30 % of the context budget) are sent before the numbered sources as background; the
+  chunks that support the top entities/relationships are added as extra numbered sources so answers stay citable.
+
 ## Archives
 A source is either a folder inside the container (map an Unraid share read-only to e.g. `/app/archive`) or a direct
 SMB share (`smbprotocol`, pure Python). A sync compares path, size and mtime: new files are added, changed ones

@@ -40,6 +40,8 @@ and get answers that cite the exact passages they came from — with local Ollam
   chunks know their section heading; follow-up questions are rewritten into a standalone search query; a context
   budget keeps small local models from overflowing. Optional **reranking** through a rerank API (e.g.
   `BAAI/bge-reranker-v2-m3` on TEI/Infinity/llama.cpp) or the chat model.
+- **Knowledge graph (optional, per project)** — LightRAG-style entity and relationship extraction, with `mix`,
+  `local`, `global` and `naive` retrieval modes and an interactive graph view on the project's **Graph** tab.
 - **Answers with sources** — streaming chat, inline `[n]` citations, a source viewer and download of the original.
 - **Your choice of model** — Ollama (local), OpenAI (ChatGPT) or Anthropic (Claude, default `claude-sonnet-5-5`),
   set globally or per project. Embeddings always run locally on Ollama (`nomic-embed-text` by default).
@@ -166,6 +168,16 @@ docker run -d --name docrag-reranker -p 8081:80 -v /mnt/user/appdata/docrag/rera
 
 Then choose `Rerank API endpoint`, set the URL to `http://<unraid-ip>:8081/rerank`, save and press **Test**.
 Infinity, llama.cpp server, vLLM, Jina and Cohere work too (`…/v1/rerank`, set the model name).
+
+### Knowledge graph (optional)
+Open a project → **Graph** → **Build knowledge graph**. The extraction model (Settings → Index & retrieval →
+Knowledge graph; default: the chat model) reads every chunk once, so it costs one model call per chunk: minutes to
+hours with a local Ollama model, a few cents per hundred chunks with `gpt-5-mini` or `claude-haiku-5-5`. A fast
+non-reasoning model is best (e.g. `qwen2.5:7b`). The build runs in the background and continues after a restart or
+when the model is reachable again; new and changed documents are added automatically. Chat then uses `mix` mode
+(chunks + entities + relationships); pick `local`, `global` or chunks-only on the Graph tab, or per question via
+the API (`query_mode`). The graph helps most with questions across many documents ("how is X connected to Y?",
+"which suppliers appear in contracts and invoices?").
 
 ### Limits worth knowing
 - Scanned PDFs without a text layer are not OCR'd (they are reported as such) — export pages as images instead.

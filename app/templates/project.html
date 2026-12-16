@@ -10,6 +10,7 @@
     <button class="tab" role="tab" id="tab-documents" aria-controls="panel-documents" data-tab="documents"><svg class="icon icon-sm"><use href="#i-file"/></svg>Documents <span class="count" id="doc-count">0</span></button>
     <button class="tab" role="tab" id="tab-search" aria-controls="panel-search" data-tab="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>Search</button>
     <button class="tab" role="tab" id="tab-sources" aria-controls="panel-sources" data-tab="sources"><svg class="icon icon-sm"><use href="#i-share"/></svg>Archives <span class="count" id="src-count">0</span></button>
+    <button class="tab" role="tab" id="tab-graph" aria-controls="panel-graph" data-tab="graph"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg>Graph</button>
     <button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" data-tab="settings"><svg class="icon icon-sm"><use href="#i-settings"/></svg>Project settings</button>
   </div>
 
@@ -89,6 +90,49 @@
     <div class="grid grid-auto" id="source-list"></div>
   </section>
 
+  <!-- Knowledge graph -->
+  <section id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" class="hidden">
+    <div class="card card-pad" id="graph-off">
+      <h2>Knowledge graph</h2>
+      <p class="small muted" style="margin:6px 0 12px;max-width:760px">The extraction model reads every chunk once and records the people,
+        organisations, places, products and concepts in it and how they relate. Chat then adds those facts to the sources,
+        which helps with questions that span many documents ("how are X and Y connected?", "what are the main themes?").
+        It costs one model call per chunk: slow with a local Ollama model, paid with OpenAI or Anthropic. Results are cached,
+        so re-indexing unchanged text is free. Choose the extraction model under Settings → Index &amp; retrieval.</p>
+      <button class="btn btn-primary" data-graph="build"><svg class="icon"><use href="#i-sparkles"/></svg>Build knowledge graph</button>
+      <span class="small faint" id="graph-estimate" style="margin-left:8px"></span>
+    </div>
+    <div class="hidden" id="graph-on">
+      <div class="card card-pad">
+        <div class="row row-wrap"><h2 style="flex:1">Knowledge graph</h2>
+          <label class="label" for="graph-mode" style="margin:0">Chat uses</label>
+          <select class="select" id="graph-mode" style="width:auto;height:32px">
+            <option value="mix">Mix: chunks + entities + relationships (recommended)</option>
+            <option value="local">Local: specific entities and their neighbours</option>
+            <option value="global">Global: relationships and themes</option>
+            <option value="naive">Chunks only (graph not used)</option></select></div>
+        <div class="progress" style="margin:14px 0 8px"><span id="graph-bar"></span></div>
+        <div class="row row-wrap small muted" id="graph-stats"></div>
+        <div class="alert warn hidden" id="graph-error" style="margin-top:10px"><svg class="icon"><use href="#i-alert"/></svg><div class="body"></div></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-sm" data-graph="retry"><svg class="icon icon-sm"><use href="#i-refresh"/></svg>Continue / retry failed</button>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-danger" data-graph="clear"><svg class="icon icon-sm"><use href="#i-trash"/></svg>Delete graph</button></div>
+      </div>
+      <div class="graph-layout section">
+        <div class="card">
+          <form class="card-head" id="graph-search" style="padding:10px 12px">
+            <label for="graph-q" class="sr-only">Find entities</label>
+            <input class="input" id="graph-q" placeholder="Find an entity… (empty = best connected)" style="height:32px">
+            <button class="btn btn-sm"><svg class="icon icon-sm"><use href="#i-search"/></svg>Show</button></form>
+          <div class="graph-canvas" id="graph-canvas" aria-label="Knowledge graph"></div>
+          <div class="graph-legend small faint" id="graph-legend"></div>
+        </div>
+        <div class="card card-pad graph-detail" id="graph-detail"><p class="small muted">Click an entity to see what the documents say about it.</p></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Settings -->
   <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" class="hidden">
     <form class="card card-pad" id="project-form" style="max-width:820px">
@@ -150,4 +194,4 @@
   </form>
 </dialog>
 {% endblock %}
-{% block scripts %}<script src="{{ base }}/static/js/markdown.js?v={{ version }}"></script><script src="{{ base }}/static/js/project.js?v={{ version }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/js/markdown.js?v={{ version }}"></script><script src="{{ base }}/static/js/project.js?v={{ version }}"></script><script src="{{ base }}/static/js/graph.js?v={{ version }}"></script>{% endblock %}

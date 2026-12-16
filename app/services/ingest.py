@@ -133,8 +133,21 @@ def process(doc_id: int, mode: str) -> None:
     """Modes: ``full`` re-extracts, ``sync`` re-extracts only if the content changed, ``embed`` only embeds."""
     if mode in ("full", "sync"):
         if not _extract_and_store(doc_id, skip_unchanged=mode == "sync"):
+            _queue_graph(doc_id)
             return
     _embed_document(doc_id)
+    _queue_graph(doc_id)
+
+
+def _queue_graph(doc_id: int) -> None:
+    """New or changed chunks of a graph-enabled project go to the knowledge-graph worker."""
+    from app.services import graph
+
+    with SessionLocal() as db:
+        doc = db.get(Document, doc_id)
+        pid = doc.project_id if doc else None
+    if pid and graph.is_enabled(pid):
+        graph.enqueue(pid)
 
 
 def _extract_and_store(doc_id: int, skip_unchanged: bool = False) -> bool:

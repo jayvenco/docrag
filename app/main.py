@@ -20,7 +20,7 @@ from app.database import SessionLocal, init_db, ping
 from app.deps import SAFE_METHODS, RedirectTo, base
 from app.logging_setup import setup_logging
 from app.models import User
-from app.routers import api_documents, api_projects, api_sources, api_system, pages
+from app.routers import api_documents, api_graph, api_projects, api_sources, api_system, pages
 from app.security import hash_password
 
 setup_logging()
@@ -41,17 +41,18 @@ def seed_admin() -> None:
 
 
 def start_background() -> None:
-    from app.services import ingest, scheduler
+    from app.services import graph, ingest, scheduler
 
     if os.environ.get("DOCRAG_DISABLE_WORKER") != "1":
         ingest.start_worker()
+        graph.start_worker()
     if os.environ.get("DOCRAG_DISABLE_SCHEDULER") != "1":
         scheduler.start()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    from app.services import ingest, scheduler
+    from app.services import graph, ingest, scheduler
 
     init_db()
     seed_admin()
@@ -61,6 +62,7 @@ async def lifespan(_app: FastAPI):
     log.info("shutting down")
     scheduler.stop()
     ingest.stop_worker()
+    graph.stop_worker()
 
 
 app = FastAPI(title="DocRag API", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
@@ -71,6 +73,7 @@ app.include_router(api_projects.router)
 app.include_router(api_documents.router)
 app.include_router(api_sources.router)
 app.include_router(api_system.router)
+app.include_router(api_graph.router)
 
 
 @app.get("/health", include_in_schema=False)

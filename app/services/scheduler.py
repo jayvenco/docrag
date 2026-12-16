@@ -6,7 +6,7 @@ import logging
 import threading
 import time
 
-from app.services import backup, ingest, sources, updates
+from app.services import backup, graph, ingest, sources, updates
 
 log = logging.getLogger("docrag.scheduler")
 TICK_SECONDS = 60
@@ -30,6 +30,10 @@ def _tick(n: int) -> None:
             ingest.retry_unembedded()
         except Exception:
             log.exception("embedding retry failed")
+        try:
+            graph.resume_all()
+        except Exception:
+            log.exception("graph resume failed")
     if n % 360 == 0:  # every ~6 hours
         updates.check(force=False)
 

@@ -13,6 +13,15 @@ All notable changes to DocRag are documented here. The format follows [Keep a Ch
   `…/v1/rerank` from Infinity, llama.cpp, vLLM, Jina, Cohere) or with the chat model itself. Falls back to the search
   order if the reranker fails. Chat shows a "reranked" badge; sources carry `rerank_score`; `GET /search` takes
   `rerank=false` to skip it.
+- Knowledge graph per project (LightRAG-style, opt-in on the project's new **Graph** tab): an extraction model reads
+  every chunk once and records entities (people, organisations, places, products, concepts…) and their relationships.
+  Chat retrieval modes `mix` (default with a graph), `local` (entities and neighbours), `global` (relationships and
+  themes) and `naive` (chunks only), per project or per question (`query_mode`). Graph facts go in front of the
+  numbered sources and the chunks behind them are added as extra citable sources. Interactive graph view with entity
+  details, progress, retry and delete. Extraction runs in its own background worker (resumable, paused while the
+  model is unreachable), results are cached so re-indexing unchanged text needs no model calls, and deleting or
+  re-indexing a document removes exactly its facts. Extraction model under Settings → Index & retrieval.
+  New API: `GET/POST/DELETE /projects/{id}/graph…`.
 - Context budget (`max_context_tokens`, default 6000): only the best-ranked sources that fit are sent to the model.
 - Markdown headings and Word heading styles are kept as section breadcrumbs (`Install › Docker`) on every chunk: shown
   as the source location, given to the model and embedded with the chunk. Re-index existing Markdown/Word documents

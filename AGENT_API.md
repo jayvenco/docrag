@@ -31,7 +31,7 @@ Content-Type: application/json
 | Area | Method & path | Notes |
 |---|---|---|
 | Status | `GET /status` | version, Qdrant/Ollama health, index, queue, counts |
-| Projects | `GET /projects` · `POST /projects` | body `{name, description?, color?, llm_provider?, llm_model?, system_prompt?, top_k?}` |
+| Projects | `GET /projects` · `POST /projects` | body `{name, description?, color?, llm_provider?, llm_model?, system_prompt?, top_k?, graph_enabled?, query_mode?}` |
 | | `GET/PATCH/DELETE /projects/{id}` | `llm_provider`: `ollama` \| `openai` \| `anthropic` \| `null` (= global default) |
 | Documents | `GET /projects/{id}/documents` | filters above |
 | | `POST /projects/{id}/documents` | **multipart**, field `files` (repeatable). Returns `{created, skipped}` |
@@ -56,6 +56,18 @@ Content-Type: application/json
 | | `POST /backups/import` (multipart `file`) · `POST /backups/{name}/restore` | restore makes a safety copy first |
 | Logs | `GET /logs?limit=&level=&q=` | newest first |
 | Updates | `POST /updates/check` | GitHub release check |
+
+### Knowledge graph
+| What | Endpoint | Notes |
+|---|---|---|
+| Status | `GET /projects/{id}/graph/status` | `{enabled, query_mode, chunks, processed, failed, remaining, entities, relations, running, last_error, model}` |
+| Build | `POST /projects/{id}/graph/build?retry_failed=false` | turns the graph on and extracts unprocessed chunks in the background |
+| Delete | `DELETE /projects/{id}/graph` | removes the graph and turns it off |
+| View | `GET /projects/{id}/graph?q=&limit=120` | `{nodes[{id,name,type,degree}], edges[{id,source,target,weight}], total_entities}` |
+| Entity | `GET /projects/{id}/graph/entities/{entity_id}` | description, relationships and the chunks that mention it |
+
+Projects accept `graph_enabled` and `query_mode` (`""`, `naive`, `local`, `global`, `mix`). Chat accepts
+`query_mode` per question and returns `query_mode` and `graph` (`{entities[], relations[]}` that were used).
 
 ### Streaming chat
 With `"stream": true` the response is `text/event-stream`. Each event is `data: {json}`:
