@@ -62,3 +62,62 @@ def test_logs_and_status(client):
     assert isinstance(client.get("/api/v1/logs").json()["items"], list)
     st = client.get("/api/v1/status").json()
     assert st["version"] and "counts" in st
+
+
+def test_upload_into_folder_archive_and_move(client, project, tmp_path):
+    from tests.conftest import upload
+
+    pid = project["id"]
+    folder = tmp_path / "share"
+    folder.mkdir()
+    src = client.post(f"/api/v1/projects/{pid}/sources",
+                      json={"name": "Share", "kind": "folder", "path": str(folder), "schedule": "manual"}).json()
+    assert src["writable"] is True
+
+    # Upload straight into the folder (with a sub-folder); a second file with the same name gets "(2)"
+    r = client.post(f"/api/v1/projects/{pid}/documents", data={"source_id": str(src["id"]), "subfolder": "inbox"},
+                    files=[("files", ("a.txt", b"Saturn has rings."))])
+    assert r.status_code == 201, r.text
+    doc = r.json()["created"][0]
+    assert doc["origin"] == "archive" and doc["filename"] == "inbox/a.txt"
+    assert (folder / "inbox" / "a.txt").read_bytes() == b"Saturn has rings."
+    r = client.post(f"/api/v1/projects/{pid}/documents", data={"source_id": str(src["id"]), "subfolder": "inbox"},
+                    files=[("files", ("a.txt", b"Jupiter is large."))])
+    assert r.json()["created"][0]["filename"] == "inbox/a (2).txt"
+    assert client.get(f"/api/v1/documents/{doc['id']}/download").content == b"Saturn has rings."
+
+    # A sync sees the saved files as existing documents (nothing new, nothing removed)
+    from app.services import sources
+    res = sources.sync_source(src["id"])
+    assert res["added"] == 0 and res["removed"] == 0
+
+    # Move a normal upload into the folder; the index stays
+    up = upload(client, pid, "moon.txt", b"A short note about the moon.")["created"][0]
+    moved = client.post(f"/api/v1/documents/{up['id']}/move", json={"source_id": src["id"]}).json()
+    assert moved["origin"] == "archive" and moved["filename"] == "moon.txt" and moved["chunk_count"] > 0
+    assert (folder / "moon.txt").exists()
+    assert client.post(f"/api/v1/documents/{up['id']}/move", json={"source_id": src["id"]}).status_code == 400
+
+    # Escaping the folder and unknown archives are refused
+    r = client.post(f"/api/v1/projects/{pid}/documents", data={"source_id": str(src["id"]), "subfolder": "../x"},
+                    files=[("files", ("b.txt", b"x"))])
+    assert r.status_code == 422
+    r = client.post(f"/api/v1/projects/{pid}/documents", data={"source_id": "9999"}, files=[("files", ("b.txt", b"x"))])
+    assert r.status_code == 404
+    assert isinstance(client.get("/api/v1/folders").json()["items"], list)
+
+
+def test_upload_into_read_only_folder_is_refused(client, project, tmp_path):
+    import os
+
+    folder = tmp_path / "ro"
+    folder.mkdir()
+    folder.chmod(0o555)
+    if os.access(folder, os.W_OK):  # running as root: permissions are not enforced
+        return
+    src = client.post(f"/api/v1/projects/{project['id']}/sources",
+                      json={"name": "RO", "kind": "folder", "path": str(folder), "schedule": "manual"}).json()
+    assert src["writable"] is False
+    r = client.post(f"/api/v1/projects/{project['id']}/documents", data={"source_id": str(src["id"])},
+                    files=[("files", ("b.txt", b"x"))])
+    assert r.status_code == 422 and "read-only" in r.json()["detail"]

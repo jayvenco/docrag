@@ -255,6 +255,7 @@
             ${d.kind === 'web' ? `<a class="btn btn-ghost btn-icon btn-sm" href="${esc(d.url)}" target="_blank" rel="noopener" title="Open page"><svg class="icon icon-sm"><use href="#i-link"/></svg></a>`
               : `<a class="btn btn-ghost btn-icon btn-sm" href="${BASE}/api/v1/documents/${d.id}/download" title="Download" aria-label="Download ${esc(d.filename)}"><svg class="icon icon-sm"><use href="#i-download"/></svg></a>`}
             <button class="btn btn-ghost btn-icon btn-sm" data-doc-reindex="${d.id}" title="Re-index" aria-label="Re-index ${esc(d.filename)}"><svg class="icon icon-sm"><use href="#i-refresh"/></svg></button>
+            ${d.origin === 'upload' && writableSources().length ? `<button class="btn btn-ghost btn-icon btn-sm" data-doc-move="${d.id}" data-name="${esc(d.filename)}" title="Move to folder" aria-label="Move ${esc(d.filename)} to a folder"><svg class="icon icon-sm"><use href="#i-folder"/></svg></button>` : ''}
             ${d.origin !== 'archive' ? `<button class="btn btn-ghost btn-icon btn-sm btn-danger" data-doc-del="${d.id}" title="Delete" aria-label="Delete ${esc(d.filename)}"><svg class="icon icon-sm"><use href="#i-trash"/></svg></button>` : ''}
           </td>
         </tr>`).join('');
@@ -282,6 +283,13 @@
         : `<p class="muted">${esc(r.document.error || 'No chunks yet.')}</p>`;
       return;
     }
+    const mv = e.target.closest('[data-doc-move]');
+    if (mv) {
+      const f = $('#move-form'); f.reset(); f.doc.value = mv.dataset.docMove;
+      $('#move-file').textContent = mv.dataset.name;
+      $('#mv-target').innerHTML = writableSources().map((s) => `<option value="${s.id}">${esc(s.name)} · ${esc(s.path)}</option>`).join('');
+      $('#dlg-move').showModal(); return;
+    }
     const re = e.target.closest('[data-doc-reindex]');
     if (re) { await api(`/documents/${re.dataset.docReindex}/reindex`, { method: 'POST' }); toast('Queued for re-indexing', 'ok'); loadDocs(); return; }
     const del = e.target.closest('[data-doc-del]');
@@ -291,10 +299,35 @@
   });
   root.addEventListener('click', (e) => { if (e.target.closest('[data-action="refresh-docs"]')) loadDocs(); });
 
+  $('#move-form').addEventListener('submit', async (e) => {
+    if (e.submitter && e.submitter.value === 'cancel') return;
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const d = await api(`/documents/${f.doc.value}/move`, { method: 'POST', body: { source_id: Number(f.dest.value), subfolder: f.subfolder.value } });
+      $('#dlg-move').close(); toast(`Moved to ${d.filename}`, 'ok'); loadDocs();
+    } catch (err) { toast(err.message, 'err', 8000); }
+  });
+
+  // Upload target: DocRag storage or a writable folder archive of this project
+  let sourceItems = [];
+  function writableSources() { return sourceItems.filter((s) => s.kind === 'folder' && s.writable); }
+  function renderUploadTargets() {
+    const sel = $('#upload-target'); const cur = sel.value;
+    const opts = writableSources();
+    sel.innerHTML = '<option value="">DocRag storage (appdata)</option>' + opts.map((s) => `<option value="${s.id}" title="${esc(s.path)}">${esc(s.name)}</option>`).join('');
+    if (opts.some((s) => String(s.id) === cur)) sel.value = cur;
+    $('#upload-target-row').classList.toggle('hidden', opts.length === 0);
+    $('#upload-subfolder').classList.toggle('hidden', !sel.value);
+  }
+  $('#upload-target').addEventListener('change', renderUploadTargets);
+
   function upload(files) {
     if (!files.length) return;
     const fd = new FormData();
     Array.from(files).forEach((f) => fd.append('files', f));
+    const target = $('#upload-target').value;
+    if (target) { fd.append('source_id', target); fd.append('subfolder', $('#upload-subfolder').value.trim()); }
     const bar = $('#upload-progress'); bar.classList.remove('hidden'); bar.firstElementChild.style.width = '0';
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${BASE}/api/v1/projects/${PID}/documents`);
@@ -361,6 +394,7 @@
     $('#source-list').innerHTML = items.length ? items.map((s) => `
       <div class="card source-card">
         <div class="row"><svg class="icon"><use href="#i-${s.kind === 'smb' ? 'server' : 'folder'}"/></svg><h3 class="truncate">${esc(s.name)}</h3><span class="spacer"></span>
+          ${s.kind === 'folder' && s.writable ? '<span class="badge plain" title="Uploads can be saved here">read/write</span>' : ''}
           <span class="badge ${s.enabled ? 'accent' : ''} plain">${s.kind === 'smb' ? 'SMB' : 'folder'}</span></div>
         <div class="path">${s.kind === 'smb' ? esc(`\\\\${s.smb_host}\\${s.smb_share}${s.path ? '\\' + s.path : ''}`) : esc(s.path)}</div>
         <div class="small muted">Sync: ${esc(s.schedule)} · last ${timeAgo(s.last_sync_at)}${s.extensions ? ' · ' + esc(s.extensions) : ''}</div>
@@ -373,6 +407,13 @@
           <button class="btn btn-sm btn-ghost btn-danger btn-icon" data-src-del="${s.id}" aria-label="Remove archive"><svg class="icon icon-sm"><use href="#i-trash"/></svg></button></div>
       </div>`).join('') : '<div class="card empty" style="grid-column:1/-1"><svg class="icon"><use href="#i-share"/></svg><h3>No archives connected</h3><p>Index a mounted folder or an SMB share and keep it in sync automatically.</p></div>';
     $('#source-list')._items = items;
+    sourceItems = items; renderUploadTargets();
+  }
+  async function loadMappedFolders() {
+    try {
+      const { items } = await api('/folders');
+      $('#mapped-folders').innerHTML = items.map((f) => `<option value="${esc(f.path)}">${f.writable ? 'read/write' : 'read-only'}</option>`).join('');
+    } catch (_) { /* optional helper */ }
   }
   function kindFields() {
     const kind = $('#source-form').querySelector('input[name="kind"]:checked').value;
@@ -390,6 +431,7 @@
       f.smb_password.value = s.smb_password; f.extensions.value = s.extensions; f.schedule.value = s.schedule; f.recursive.checked = s.recursive;
     }
     $$('input[name="kind"]', f).forEach((r) => (r.disabled = !!s));
+    loadMappedFolders();
     kindFields(); $('#dlg-source').showModal(); f.name.focus();
   }
   $('#source-form').addEventListener('submit', async (e) => {
@@ -441,6 +483,7 @@
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab') || (project && project.stats.documents === 0 && project.stats.sources === 0 ? 'documents' : 'chat');
     await loadConversations().catch(() => {});
+    await loadSources().catch(() => {});
     if (params.get('c')) openConversation(Number(params.get('c'))).catch(() => newChat());
     else emptyChat();
     showTab(tab);

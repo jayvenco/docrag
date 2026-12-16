@@ -88,7 +88,8 @@ Once installed, the Docker tab gives you **WebUI** (open the app), **Edit** (cha
 2. **Add Container** again with `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml`.
    Fill in `QDRANT_URL=http://<unraid-ip>:6333` (the only required field). Optional: map a documents share to
    *Document archive* (`/app/archive`, read-only). Remote SMB/NFS shares mounted with Unassigned Devices
-   (`/mnt/remotes/...`) work too, the template uses the `ro,slave` mode for that. → **Apply**.
+   (`/mnt/remotes/...`) work too, the template uses the `ro,slave` mode for that. Optional: *Documents folder*
+   (`/app/documents`, read/write) to save uploads on your own share instead of appdata. → **Apply**.
 3. Click the DocRag icon → **WebUI** (or open `http://<unraid-ip>:4949`), sign in with `admin` / `admin` and set
    Ollama, models and API keys under **Settings**.
 
@@ -184,6 +185,13 @@ For offline OCR build with Tesseract: `docker build --build-arg WITH_OCR=true -t
 *Mounted folder* archive with path `/app/archive` (or a sub-folder) in a project. **Direct SMB** (another machine):
 choose *Direct SMB share* and enter server, share, optional sub-folder and credentials (SMB 2/3). Both can be limited
 to file types and synced manually, hourly, daily or weekly. Files are read in place and never modified.
+
+### Saving uploads into your own folders
+Uploads are stored in DocRag's data volume by default. To keep them on a share instead, map a folder **read/write**
+(Unraid template: *Documents folder*, e.g. `/mnt/user/Documents/DocRag` → `/app/documents`) and add it in a project as
+a *Mounted folder* archive (the path field suggests the mapped folders). The Documents tab then shows **Save to**: pick
+the folder (and an optional sub-folder) before dropping files. Existing uploads get a **Move to folder** button. The
+files are indexed from that folder and kept in sync like any other archive file. Read-only mappings are never written.
 
 ## Update
 

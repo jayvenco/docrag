@@ -5,6 +5,8 @@ All notable changes to DocRag are documented here. The format follows [Keep a Ch
 ## [Unreleased]
 
 ### Added
+- Save uploads into a mapped folder instead of the data volume: **Save to** on the Documents tab (with optional sub-folder), **Move to folder** for existing uploads, `source_id`/`subfolder` on upload and `POST /documents/{id}/move` in the API. Folder archives report `writable`; `GET /folders` lists the folders mapped into the container and the archive dialog suggests them.
+- Unraid template: optional read/write *Documents folder* mapping (`/app/documents`).
 - Own icons for the Unraid templates: `unraid/icon.svg`/`icon.png` for DocRag and `unraid/icon-qdrant.svg`/`icon-qdrant.png` for the Qdrant container, rendered by `scripts/render_icons.py`.
 
 ### Changed

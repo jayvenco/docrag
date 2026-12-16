@@ -297,7 +297,7 @@ dialog::backdrop { background: rgba(8, 15, 25, .5); backdrop-filter: blur(2px); 
   border-bottom-width: 2px; background: var(--surface-2); font-size: var(--fs-xs); text-align: center; color: var(--muted); }
 
 /* ---------- Dropzone ---------- */
-.dropzone { border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: var(--s6); text-align: center;
+.dropzone { display: block; border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: var(--s6); text-align: center;
   background: var(--surface-2); color: var(--muted); transition: border-color var(--dur), background var(--dur); cursor: pointer; }
 .dropzone:hover, .dropzone.over { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); }
 .dropzone .icon { width: 30px; height: 30px; margin-bottom: var(--s2); }

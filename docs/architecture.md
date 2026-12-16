@@ -54,6 +54,12 @@ A source is either a folder inside the container (map an Unraid share read-only 
 SMB share (`smbprotocol`, pure Python). A sync compares path, size and mtime: new files are added, changed ones
 re-indexed, missing ones removed. Files are read in place, never copied.
 
+Uploads normally live in `/app/data/uploads/`. When a folder archive is mapped read/write, an upload can be saved
+into it instead (`source_id` on upload) or an existing upload moved there (`POST /documents/{id}/move`): the file is
+copied to a free name (`name (2).ext`), the document becomes an archive document of that source (same `source_ref`
+and mtime a sync would record, so the next sync sees it as unchanged) and its chunks and vectors are kept.
+`GET /folders` lists the volume mappings from `/proc/self/mountinfo` for the folder picker.
+
 ## Backups
 `services/backup.py` writes `docrag-backup-YYYYmmdd-HHMMSS.zip` to `/app/data/backup`:
 `docrag.db` (SQLite online backup API), `vectors.bin` (compact export of all Qdrant points: id, payload ids and
