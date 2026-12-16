@@ -51,6 +51,8 @@ class Segment:
     page: int | None = None
     location: str = ""
     atomic: bool = False  # keep as one chunk if it fits (CSV row groups)
+    # (char offset in text, "Chapter › Section") for every heading, so chunks know their section
+    headings: list[tuple[int, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -81,7 +83,7 @@ def extract_bytes(data: bytes, filename: str, kind: str | None = None) -> Extrac
         "docx": _docx,
         "doc": _doc,
         "csv": lambda d: _csv(d, filename),
-        "md": _plain,
+        "md": _markdown,
         "txt": _plain,
         "image": _image,
     }[kind]
@@ -103,6 +105,42 @@ def _decode(data: bytes) -> str:
 
 def _plain(data: bytes) -> Extracted:
     return Extracted(segments=[Segment(_clean(_decode(data)))])
+
+
+_MD_HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")
+_FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def heading_marks(text: str, levels: dict[int, int] | None = None) -> list[tuple[int, str]]:
+    """Find heading lines and return (offset, "Parent › Child") breadcrumbs.
+
+    Markdown ``#`` headings are detected directly; ``levels`` maps line offsets of
+    headings found another way (Word heading styles) to their level.
+    """
+    marks: list[tuple[int, str]] = []
+    stack: list[tuple[int, str]] = []
+    pos, fenced = 0, False
+    for line in text.split("\n"):
+        level, title = 0, ""
+        if levels is not None:
+            if pos in levels:
+                level, title = levels[pos], line.strip()
+        elif _FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and (m := _MD_HEADING.match(line)):
+            level, title = len(m.group(1)), m.group(2).strip()
+        if level and title:
+            while stack and stack[-1][0] >= level:
+                stack.pop()
+            stack.append((level, title))
+            marks.append((pos, " › ".join(t for _, t in stack)))
+        pos += len(line) + 1
+    return marks
+
+
+def _markdown(data: bytes) -> Extracted:
+    text = _clean(_decode(data))
+    return Extracted(segments=[Segment(text, headings=heading_marks(text))])
 
 
 def _pdf(data: bytes) -> Extracted:
@@ -144,22 +182,43 @@ def _docx(data: bytes) -> Extracted:
         d = docx.Document(io.BytesIO(data))
     except Exception as exc:
         raise ExtractError(f"Cannot read Word document: {exc}") from None
-    parts: list[str] = []
+    parts: list[tuple[str, int]] = []  # (text, heading level or 0)
     for p in d.paragraphs:
-        t = p.text.strip()
+        t = re.sub(r"[ \t\u00a0]+", " ", p.text.replace("\x00", "").replace("\r", "\n")).strip()
         if not t:
             continue
         style = (p.style.name or "").lower() if p.style is not None else ""
-        if style.startswith("heading"):
-            parts.append("\n" + t)
-        else:
-            parts.append(t)
+        level = 0
+        if style == "title":
+            level = 1
+        elif m := re.match(r"heading\s*(\d)", style):
+            level = int(m.group(1))
+        elif style.startswith("heading"):
+            level = 1
+        parts.append((t, level))
+    n_paragraphs = len(parts)
     for table in d.tables:
         for row in table.rows:
             cells = [c.text.strip() for c in row.cells]
             if any(cells):
-                parts.append(" | ".join(cells))
-    return Extracted(segments=[Segment(_clean("\n".join(parts)))])
+                parts.append((_clean(" | ".join(cells)), 0))
+    lines, levels, pos, tables_at = [], {}, 0, None
+    for n, (t, level) in enumerate(parts):
+        if n == n_paragraphs:
+            tables_at = pos
+        if level and lines:  # blank line before a heading, as before
+            lines.append("")
+            pos += 1
+        for i, line in enumerate(t.split("\n")):
+            if level and i == 0:
+                levels[pos] = level
+            lines.append(line)
+            pos += len(line) + 1
+    text = "\n".join(lines)
+    marks = heading_marks(text, levels)
+    if tables_at is not None and marks:  # tables are listed after the body text, outside any section
+        marks.append((tables_at, "Tables"))
+    return Extracted(segments=[Segment(text, headings=marks)])
 
 
 def _doc(data: bytes) -> Extracted:

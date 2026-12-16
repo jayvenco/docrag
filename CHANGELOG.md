@@ -2,6 +2,20 @@
 
 All notable changes to DocRag are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Follow-up questions are rewritten into a standalone search query from the recent conversation before searching
+  (Settings → Chunking & retrieval, on by default). The chat shows the query that was searched; the API returns it as
+  `search_query`.
+- Context budget (`max_context_tokens`, default 6000): only the best-ranked sources that fit are sent to the model.
+- Markdown headings and Word heading styles are kept as section breadcrumbs (`Install › Docker`) on every chunk: shown
+  as the source location, given to the model and embedded with the chunk. Re-index existing Markdown/Word documents
+  to get them.
+
+### Changed
+- Archive syncs no longer re-extract and re-embed a file whose timestamp changed but whose content (SHA-256) did not.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

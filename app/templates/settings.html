@@ -88,7 +88,9 @@
       <div class="field"><label class="label" for="chunk_size">Chunk size (tokens)</label><input class="input" id="chunk_size" name="chunk_size" type="number" min="200" max="2000"><span class="hint">Recommended 500–800.</span></div>
       <div class="field"><label class="label" for="chunk_overlap">Overlap (tokens)</label><input class="input" id="chunk_overlap" name="chunk_overlap" type="number" min="0" max="400"></div>
       <div class="field"><label class="label" for="top_k">Sources per answer</label><input class="input" id="top_k" name="top_k" type="number" min="1" max="30"></div>
+      <div class="field"><label class="label" for="max_context_tokens">Context budget (tokens)</label><input class="input" id="max_context_tokens" name="max_context_tokens" type="number" min="500" max="100000"><span class="hint">Upper limit for source text sent with a question; keeps small local models from overflowing.</span></div>
     </div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="query_rewrite"> Rewrite follow-up questions into a standalone search query (one extra short model call)</label>
   </div>
 </section>
 

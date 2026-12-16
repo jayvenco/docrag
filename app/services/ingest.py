@@ -6,6 +6,7 @@ an unreachable Ollama or Qdrant only delays vector search; the scheduler retries
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import queue
 import threading
@@ -25,6 +26,7 @@ from app.services.vectorstore import Qdrant, VectorStoreError
 log = logging.getLogger("docrag.ingest")
 
 EMBED_BATCH = 32
+SECTIONED_KINDS = ("md", "docx")  # chunk.location holds a heading breadcrumb for these
 
 
 class ReindexRequired(Exception):
@@ -120,18 +122,28 @@ def queue_status() -> dict:
         return {"queued": len(_pending), "current": dict(_current)}
 
 
+def embedding_text(chunk: Chunk, kind: str) -> str:
+    """Text sent to the embedding model: the section heading gives a chunk its context."""
+    if kind in SECTIONED_KINDS and chunk.location:
+        return f"{chunk.location}\n\n{chunk.text}"
+    return chunk.text
+
+
 def process(doc_id: int, mode: str) -> None:
-    if mode == "full":
-        if not _extract_and_store(doc_id):
+    """Modes: ``full`` re-extracts, ``sync`` re-extracts only if the content changed, ``embed`` only embeds."""
+    if mode in ("full", "sync"):
+        if not _extract_and_store(doc_id, skip_unchanged=mode == "sync"):
             return
     _embed_document(doc_id)
 
 
-def _extract_and_store(doc_id: int) -> bool:
+def _extract_and_store(doc_id: int, skip_unchanged: bool = False) -> bool:
+    """Extract, chunk and store a document. Returns True when it should be (re-)embedded."""
     with SessionLocal() as db:
         doc = db.get(Document, doc_id)
         if doc is None:
             return False
+        previous_error = doc.error
         doc.status, doc.error = "processing", ""
         db.commit()
         source = db.get(Source, doc.source_id) if doc.source_id else None
@@ -144,6 +156,14 @@ def _extract_and_store(doc_id: int) -> bool:
                 doc.size = len(data)
             else:
                 data = read_document_bytes(doc, source)
+                digest = hashlib.sha256(data).hexdigest()
+                if skip_unchanged and digest == doc.sha256 and doc.chunk_count:
+                    # Only the timestamp changed (copied, touched, restored): keep chunks and vectors.
+                    doc.status, doc.error = "indexed", previous_error
+                    db.commit()
+                    log.info("unchanged content, kept index for %s", doc.filename)
+                    return not doc.embedded
+                doc.sha256 = digest
                 result = extract_bytes(data, doc.filename, doc.kind)
             chunks = chunk_segments(result.segments, settings_store.get("chunk_size"),
                                     settings_store.get("chunk_overlap"))
@@ -195,7 +215,7 @@ def _embed_document(doc_id: int) -> None:
             q = ensure_index()
             for start in range(0, len(chunks), EMBED_BATCH):
                 batch = chunks[start:start + EMBED_BATCH]
-                vectors = embed([c.text for c in batch])
+                vectors = embed([embedding_text(c, doc.kind) for c in batch])
                 q.upsert([{"id": c.id, "vector": v, "payload": {"project_id": c.project_id, "document_id": doc_id}}
                           for c, v in zip(batch, vectors)])
             doc.embedded = True

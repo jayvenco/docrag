@@ -7,6 +7,7 @@ is accurate enough for chunk sizing and keeps the image free of tokenizer models
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
 
 from app.services.extract import Segment
@@ -27,6 +28,24 @@ class ChunkData:
 
 def estimate_tokens(text: str) -> int:
     return max(1, len(text) // CHARS_PER_TOKEN)
+
+
+MAX_LOCATION = 120
+
+
+def section_at(headings: list[tuple[int, str]], start: int, end: int) -> str:
+    """Section breadcrumb for a chunk: the heading in force at its start, else the first one inside it."""
+    if not headings:
+        return ""
+    i = bisect_right([o for o, _ in headings], start) - 1
+    if i < 0:
+        i = 0 if headings[0][0] < end else -1
+    if i < 0:
+        return ""
+    label = headings[i][1]
+    if len(label) > MAX_LOCATION:  # keep the most specific part of a long breadcrumb
+        label = "…" + label[-(MAX_LOCATION - 1):]
+    return label
 
 
 def _units(text: str, max_chars: int) -> list[tuple[int, int]]:
@@ -72,7 +91,8 @@ def chunk_segments(segments: list[Segment], chunk_tokens: int = 600, overlap_tok
             end = units[j][1]
             body = text[start:end].strip()
             if body:
-                chunks.append(ChunkData(body, seg.page, start, end, seg.location, estimate_tokens(body)))
+                where = section_at(seg.headings, start, end) or seg.location
+                chunks.append(ChunkData(body, seg.page, start, end, where, estimate_tokens(body)))
             if j + 1 >= len(units):
                 break
             # step back to create overlap, but always make progress
