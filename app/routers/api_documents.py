@@ -7,7 +7,7 @@ import mimetypes
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -17,8 +17,9 @@ from app.database import get_db
 from app.deps import api_principal
 from app.models import Chunk, Document, Source
 from app.routers.api_projects import project_or_404
-from app.services import ingest
+from app.services import folders, ingest
 from app.services.extract import SUPPORTED_EXTENSIONS, ExtractError, kind_for
+from app.services.sources import allowed_extensions
 from app.services.vectorstore import Qdrant, VectorStoreError
 
 router = APIRouter(prefix="/api/v1", tags=["Documents"], dependencies=[Depends(api_principal)])
@@ -56,10 +57,43 @@ def list_documents(project_id: int, status: str | None = Query(None, pattern="^(
     return {"items": [doc_out(d) for d in rows], "total": total, "limit": limit, "offset": offset}
 
 
+def folder_target(db: Session, project_id: int, source_id: int, subfolder: str = "") -> tuple[Source, Path]:
+    """A folder archive of this project that files can be saved into, plus the (created) target folder."""
+    src = db.get(Source, source_id)
+    if src is None or src.project_id != project_id:
+        raise HTTPException(404, "Archive not found in this project")
+    if src.kind != "folder":
+        raise HTTPException(422, "Files can only be saved into a mounted folder archive, not a direct SMB share")
+    if subfolder.strip().strip("/") and not src.recursive:
+        raise HTTPException(422, "This archive does not include sub-folders; leave the sub-folder empty")
+    try:
+        return src, folders.check_folder(src.path, subfolder)
+    except folders.FolderError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+def attach_to_folder(doc: Document, src: Source, folder: Path, stored: Path, name: str) -> None:
+    """Move a stored file into a folder archive and turn the document into an archive document."""
+    if not name.lower().endswith(allowed_extensions(src)):
+        raise HTTPException(422, f"Archive '{src.name}' only indexes: {src.extensions}")
+    try:
+        target = folders.move_into(stored, folder, name)
+    except folders.FolderError as exc:
+        raise HTTPException(422, str(exc)) from None
+    doc.source_id, doc.source_ref, doc.storage_path = src.id, str(target), ""
+    doc.source_mtime = target.stat().st_mtime
+    doc.filename = str(target.relative_to(Path(src.path)))[:512]
+
+
 @router.post("/projects/{project_id}/documents", status_code=201, summary="Upload one or more files",
-             description=f"Multipart field `files`. Supported: {', '.join(SUPPORTED_EXTENSIONS)}")
-async def upload_documents(project_id: int, files: list[UploadFile] = File(...), db: Session = Depends(get_db)):
+             description=f"Multipart field `files`. Supported: {', '.join(SUPPORTED_EXTENSIONS)}. "
+                         "Optional `source_id` (a mounted folder archive of this project that is mapped read/write) "
+                         "and `subfolder`: the files are saved in that folder instead of DocRag's data volume and "
+                         "indexed from there.")
+async def upload_documents(project_id: int, files: list[UploadFile] = File(...), source_id: int | None = Form(None),
+                           subfolder: str = Form("", max_length=255), db: Session = Depends(get_db)):
     project_or_404(db, project_id)
+    target = folder_target(db, project_id, source_id, subfolder) if source_id else None
     limit = env.max_upload_mb * 1024 * 1024
     created, skipped = [], []
     target_dir = env.uploads_dir / str(project_id)
@@ -93,6 +127,13 @@ async def upload_documents(project_id: int, files: list[UploadFile] = File(...),
             continue
         doc = Document(project_id=project_id, filename=name, kind=kind, size=size, sha256=digest,
                        storage_path=str(stored.relative_to(env.uploads_dir)), status="pending")
+        if target:
+            try:
+                attach_to_folder(doc, target[0], target[1], stored, name)
+            except HTTPException as exc:
+                stored.unlink(missing_ok=True)
+                skipped.append({"filename": name, "reason": exc.detail})
+                continue
         db.add(doc)
         db.commit()
         ingest.enqueue(doc.id, "full")
@@ -157,6 +198,27 @@ def download(doc_id: int, db: Session = Depends(get_db)):
     except (OSError, ExtractError) as exc:
         raise HTTPException(502, f"Cannot read file from archive: {exc}") from None
     return Response(data, media_type=ctype, headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+
+class MoveIn(BaseModel):
+    source_id: int
+    subfolder: str = Field("", max_length=255)
+
+
+@router.post("/documents/{doc_id}/move", summary="Move an uploaded file into a mounted folder archive",
+             description="The file leaves DocRag's data volume and is stored in the folder archive (which must be "
+                         "mapped read/write). The document keeps its index; from then on it follows the archive.")
+def move_document(doc_id: int, body: MoveIn, db: Session = Depends(get_db)):
+    d = doc_or_404(db, doc_id)
+    if d.source_id or not d.storage_path:
+        raise HTTPException(400, "Only uploaded files can be moved into a folder")
+    src, folder = folder_target(db, d.project_id, body.source_id, body.subfolder)
+    stored = env.uploads_dir / d.storage_path
+    if not stored.is_file():
+        raise HTTPException(404, "Stored file is missing")
+    attach_to_folder(d, src, folder, stored, Path(d.filename).name)
+    db.commit()
+    return doc_out(d)
 
 
 @router.post("/documents/{doc_id}/reindex", summary="Extract, chunk and embed this document again")

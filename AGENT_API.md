@@ -34,7 +34,8 @@ Content-Type: application/json
 | Projects | `GET /projects` · `POST /projects` | body `{name, description?, color?, llm_provider?, llm_model?, system_prompt?, top_k?}` |
 | | `GET/PATCH/DELETE /projects/{id}` | `llm_provider`: `ollama` \| `openai` \| `anthropic` \| `null` (= global default) |
 | Documents | `GET /projects/{id}/documents` | filters above |
-| | `POST /projects/{id}/documents` | **multipart**, field `files` (repeatable). Returns `{created, skipped}` |
+| | `POST /projects/{id}/documents` | **multipart**, field `files` (repeatable), optional `source_id` (writable folder archive) + `subfolder` to save the files in that folder instead of the data volume. Returns `{created, skipped}` |
+| | `POST /documents/{id}/move` | `{source_id, subfolder?}` — move an uploaded file into a writable folder archive; it stays indexed and becomes an archive document |
 | | `POST /projects/{id}/documents/url` | `{url}` — fetch and index a web page |
 | | `GET /documents/{id}` · `DELETE /documents/{id}` | archive documents cannot be deleted individually |
 | | `GET /documents/{id}/chunks[?around=chunk_id]` | chunk text with `page`, `location`, `char_start/end` |
@@ -45,7 +46,8 @@ Content-Type: application/json
 | Conversations | `GET /projects/{id}/conversations` | |
 | | `GET/PATCH/DELETE /conversations/{id}` | `PATCH {title}`; GET includes messages with sources |
 | Archives | `GET/POST /projects/{id}/sources` | `{name, kind: "folder"\|"smb", path, smb_host, smb_share, smb_username, smb_password, extensions, recursive, schedule: manual\|hourly\|daily\|weekly}` |
-| | `PATCH/DELETE /sources/{id}` | |
+| | `PATCH/DELETE /sources/{id}` | sources include `writable` (folder mapped read/write) |
+| | `GET /folders` | folders mapped into the container (`path`, `writable`), DocRag's data folder excluded |
 | | `POST /sources/{id}/test` · `POST /sources/{id}/sync` | sync runs in the background (`202`) |
 | Settings | `GET /settings` · `PATCH /settings` | secrets are masked (`••••1234`); sending a masked value keeps it |
 | | `POST /settings/test` | `{target: qdrant\|ollama\|embedding\|ollama_llm\|openai\|anthropic, model?}` |

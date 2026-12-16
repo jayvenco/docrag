@@ -76,13 +76,39 @@ templates so **Edit** in the Docker tab works. Optional variables: `HOST_PORT` (
 
 ### Unraid — templates
 
-1. Docker tab → **Add Container** → Template URL
-   `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml` → Apply
+DocRag ships two Unraid templates with their own icons: `docrag` (the app) and `docrag-qdrant` (the vector database).
+Once installed, the Docker tab gives you **WebUI** (open the app), **Edit** (change port, paths and variables),
+**Force update** / *apply update* (pulls the new `:latest` image) and **Remove**.
+
+**Install via Template URL** (Unraid 6.12+/7):
+
+1. Docker tab → **Add Container** → paste the template URL
+   `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml` → **Apply**
    (port 6333, storage `/mnt/user/appdata/docrag/qdrant`).
-2. Add a second container from `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml`.
-   Set `QDRANT_URL=http://<unraid-ip>:6333` and `OLLAMA_URL=http://<unraid-ip>:11434`; optionally map your
-   documents share to `/app/archive` (read-only).
-3. Open `http://<unraid-ip>:4949`.
+2. **Add Container** again with `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml`.
+   Fill in `QDRANT_URL=http://<unraid-ip>:6333` (the only required field). Optional: map a documents share to
+   *Document archive* (`/app/archive`, read-only). Remote SMB/NFS shares mounted with Unassigned Devices
+   (`/mnt/remotes/...`) work too, the template uses the `ro,slave` mode for that. Optional: *Documents folder*
+   (`/app/documents`, read/write) to save uploads on your own share instead of appdata. → **Apply**.
+3. Click the DocRag icon → **WebUI** (or open `http://<unraid-ip>:4949`), sign in with `admin` / `admin` and set
+   Ollama, models and API keys under **Settings**.
+
+**Or copy the files** to the flash drive, so they show under *Add Container → Template → User templates*:
+
+```bash
+mkdir -p /boot/config/plugins/dockerMan/templates-user
+cd /boot/config/plugins/dockerMan/templates-user
+curl -fsSL -o my-docrag-qdrant.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml
+curl -fsSL -o my-docrag.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml
+```
+
+Then Docker tab → **Add Container** → pick `docrag-qdrant`, Apply; then `docrag`, fill in `QDRANT_URL`, Apply.
+
+An empty `OLLAMA_URL` means Ollama on the Unraid server itself (`host.docker.internal:11434`, mapped by the
+template). That works when Ollama runs as a Docker container with port 11434 published, or when a natively installed
+Ollama listens on the network (`OLLAMA_HOST=0.0.0.0`, keep port 11434 closed to the internet); Ollama's default
+`127.0.0.1` listener is not reachable from containers. A URL saved under **Settings → Models** always wins over
+the template value, so change it there if you saved one before.
 
 ### Docker Compose
 
@@ -161,6 +187,13 @@ For offline OCR build with Tesseract: `docker build --build-arg WITH_OCR=true -t
 *Mounted folder* archive with path `/app/archive` (or a sub-folder) in a project. **Direct SMB** (another machine):
 choose *Direct SMB share* and enter server, share, optional sub-folder and credentials (SMB 2/3). Both can be limited
 to file types and synced manually, hourly, daily or weekly. Files are read in place and never modified.
+
+### Saving uploads into your own folders
+Uploads are stored in DocRag's data volume by default. To keep them on a share instead, map a folder **read/write**
+(Unraid template: *Documents folder*, e.g. `/mnt/user/Documents/DocRag` → `/app/documents`) and add it in a project as
+a *Mounted folder* archive (the path field suggests the mapped folders). The Documents tab then shows **Save to**: pick
+the folder (and an optional sub-folder) before dropping files. Existing uploads get a **Move to folder** button. The
+files are indexed from that folder and kept in sync like any other archive file. Read-only mappings are never written.
 
 ## Update
 

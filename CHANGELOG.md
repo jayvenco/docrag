@@ -2,6 +2,17 @@
 
 All notable changes to DocRag are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Save uploads into a mapped folder instead of the data volume: **Save to** on the Documents tab (with optional sub-folder), **Move to folder** for existing uploads, `source_id`/`subfolder` on upload and `POST /documents/{id}/move` in the API. Folder archives report `writable`; `GET /folders` lists the folders mapped into the container and the archive dialog suggests them.
+- Unraid template: optional read/write *Documents folder* mapping (`/app/documents`).
+- Own icons for the Unraid templates: `unraid/icon.svg`/`icon.png` for DocRag and `unraid/icon-qdrant.svg`/`icon-qdrant.png` for the Qdrant container, rendered by `scripts/render_icons.py`.
+
+### Changed
+- Unraid template: `QDRANT_URL` is the only required field (no example IP pre-filled), `OLLAMA_URL` is optional and defaults to Ollama on the Unraid host (`--add-host=host.docker.internal:host-gateway`), the archive path uses `ro,slave` so Unassigned Devices SMB/NFS mounts work, plus `Requires`, `ReadMe` and an `OLLAMA_MODEL` variable.
+- README: template install via Template URL or `templates-user`.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

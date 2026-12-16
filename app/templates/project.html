@@ -34,6 +34,7 @@
   <!-- Documents -->
   <section id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="hidden">
     <div class="grid grid-2">
+      <div>
       <label class="dropzone" id="dropzone" for="file-input">
         <svg class="icon"><use href="#i-upload"/></svg>
         <div><strong>Drop files here</strong> or click to browse</div>
@@ -41,6 +42,13 @@
         <input type="file" id="file-input" multiple class="sr-only" accept=".pdf,.docx,.doc,.csv,.tsv,.md,.markdown,.txt,.text,.log,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp">
         <div class="progress hidden" id="upload-progress" style="margin-top:12px"><span></span></div>
       </label>
+      <div class="row row-wrap hidden" id="upload-target-row" style="margin-top:10px;gap:8px">
+        <label class="label" for="upload-target" style="margin:0">Save to</label>
+        <select class="select" id="upload-target" style="width:auto;max-width:260px;height:32px"><option value="">DocRag storage (appdata)</option></select>
+        <label for="upload-subfolder" class="sr-only">Sub-folder</label>
+        <input class="input hidden" id="upload-subfolder" placeholder="Sub-folder (optional)" maxlength="255" style="max-width:180px;height:32px">
+      </div>
+      </div>
       <form class="card card-pad" id="url-form">
         <h3 class="row"><svg class="icon"><use href="#i-link"/></svg>Add a web page</h3>
         <p class="small muted" style="margin:6px 0 12px">The page text is fetched once and indexed. Re-index to refresh it.</p>
@@ -83,6 +91,7 @@
     <div class="alert info" style="margin-bottom:16px"><svg class="icon"><use href="#i-info"/></svg>
       <div class="body"><strong>Tip:</strong> the lightest and most reliable way to index an SMB/NAS archive is to map the share into the container
       (e.g. Unraid <code>/mnt/user/Documents</code> → <code>/app/archive</code>, read-only) and add it here as a <em>folder</em>.
+      Map a folder read/write (e.g. <code>/app/documents</code>) to also save uploads into it: choose it under <em>Save to</em> on the Documents tab.
       A direct SMB connection works too when the share lives on another machine.</div></div>
     <div class="section-head"><h2>Archives</h2><span class="spacer"></span>
       <button class="btn btn-primary" data-action="add-source"><svg class="icon"><use href="#i-plus"/></svg>Add archive</button></div>
@@ -122,6 +131,23 @@
   <div class="dialog-body" id="chunk-body"></div>
 </dialog>
 
+<dialog id="dlg-move" aria-labelledby="dlg-move-title">
+  <form method="dialog" id="move-form">
+    <div class="dialog-head"><h2 id="dlg-move-title">Move to folder</h2>
+      <button class="btn btn-ghost btn-icon btn-sm" value="cancel" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="dialog-body">
+      <input type="hidden" name="doc">
+      <p class="small muted" id="move-file" style="margin-top:0"></p>
+      <div class="form-grid">
+        <div class="field full"><label class="label" for="mv-target">Folder archive</label><select class="select" id="mv-target" name="dest" required></select>
+          <span class="hint">The file leaves DocRag's storage and is kept in this folder. It stays indexed.</span></div>
+        <div class="field full"><label class="label" for="mv-sub">Sub-folder <span class="faint">(optional)</span></label><input class="input" id="mv-sub" name="subfolder" maxlength="255" placeholder="Invoices/2026"></div>
+      </div>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Move</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlg-source" aria-labelledby="dlg-source-title">
   <form method="dialog" id="source-form">
     <div class="dialog-head"><h2 id="dlg-source-title">Add archive</h2>
@@ -134,7 +160,8 @@
           <div class="row"><label class="check"><input type="radio" name="kind" value="folder" checked> Mounted folder (recommended)</label>
           <label class="check"><input type="radio" name="kind" value="smb"> Direct SMB share</label></div></div>
         <div class="field full" data-kind="folder"><label class="label" for="sf-path">Folder path in the container</label>
-          <input class="input" id="sf-path" name="path" placeholder="/app/archive"><span class="hint">Map the host share to this path in Docker/Unraid (read-only is fine).</span></div>
+          <input class="input" id="sf-path" name="path" placeholder="/app/archive" list="mapped-folders"><datalist id="mapped-folders"></datalist>
+          <span class="hint" id="sf-path-hint">Map the host share to this path in Docker/Unraid. Read-only is fine for indexing; map it read/write to also save uploads there.</span></div>
         <div class="field" data-kind="smb"><label class="label" for="sf-host">Server</label><input class="input" id="sf-host" name="smb_host" placeholder="192.168.1.10"></div>
         <div class="field" data-kind="smb"><label class="label" for="sf-share">Share</label><input class="input" id="sf-share" name="smb_share" placeholder="Documents"></div>
         <div class="field full" data-kind="smb"><label class="label" for="sf-sub">Sub-folder <span class="faint">(optional)</span></label><input class="input" id="sf-sub" name="smb_path" placeholder="Contracts/2026"></div>

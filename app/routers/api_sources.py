@@ -12,6 +12,7 @@ from app.database import get_db
 from app.deps import api_principal
 from app.models import Chunk, Document, Source
 from app.routers.api_projects import project_or_404
+from app.services import folders
 from app.services import sources as svc
 from app.services.settings_store import mask
 from app.services.vectorstore import Qdrant, VectorStoreError
@@ -62,7 +63,8 @@ def source_out(s: Source) -> dict:
     return {"id": s.id, "project_id": s.project_id, "name": s.name, "kind": s.kind, "path": s.path,
             "smb_host": s.smb_host, "smb_share": s.smb_share, "smb_username": s.smb_username,
             "smb_password": mask(s.smb_password), "extensions": s.extensions, "recursive": s.recursive,
-            "schedule": s.schedule, "enabled": s.enabled, "last_status": s.last_status,
+            "schedule": s.schedule, "enabled": s.enabled,
+            "writable": s.kind == "folder" and folders.is_writable(s.path), "last_status": s.last_status,
             "last_sync_at": s.last_sync_at.isoformat() if s.last_sync_at else None,
             "created_at": s.created_at.isoformat()}
 
@@ -72,6 +74,14 @@ def source_or_404(db: Session, sid: int) -> Source:
     if s is None:
         raise HTTPException(404, "Source not found")
     return s
+
+
+@router.get("/folders", summary="Folders mapped into the container",
+            description="Volume mappings the container can see (DocRag's own data folder excluded), with whether "
+                        "they are writable. Use a path as a folder archive; writable ones can also receive uploads.")
+def list_folders():
+    items = folders.mapped_folders()
+    return {"items": items, "total": len(items)}
 
 
 @router.get("/projects/{project_id}/sources", summary="List archive sources of a project")

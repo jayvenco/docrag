@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DocRag Qdrant">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2545"/>
+      <stop offset="1" stop-color="#0f8f87"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- database cylinder -->
+  <path d="M120 150v200c0 30 61 54 136 54s136-24 136-54V150" fill="#ffffff"/>
+  <path d="M127 220c8 28 66 50 129 50s121-22 129-50M127 288c8 28 66 50 129 50s121-22 129-50"
+        fill="none" stroke="#bfe6e1" stroke-width="14"/>
+  <ellipse cx="256" cy="150" rx="136" ry="54" fill="#dff3f0"/>
+  <!-- vector badge: connected points -->
+  <circle cx="370" cy="368" r="88" fill="url(#bubble)" stroke="#ffffff" stroke-width="14"/>
+  <g stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M336 396l30-58 40 34z"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="336" cy="396" r="15"/><circle cx="366" cy="338" r="15"/><circle cx="406" cy="372" r="15"/>
+  </g>
+</svg>
