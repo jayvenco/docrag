@@ -11,7 +11,7 @@ All notable changes to DocRag are documented here. The format follows [Keep a Ch
 
 ### Changed
 - Unraid template: `QDRANT_URL` is the only required field (no example IP pre-filled), `OLLAMA_URL` is optional and defaults to Ollama on the Unraid host (`--add-host=host.docker.internal:host-gateway`), the archive path uses `ro,slave` so Unassigned Devices SMB/NFS mounts work, plus `Requires`, `ReadMe` and an `OLLAMA_MODEL` variable.
-- README: template install via Template URL, `templates-user` or Template Repositories.
+- README: template install via Template URL or `templates-user`.
 
 ## [1.0.0] - 2026-11-30
 

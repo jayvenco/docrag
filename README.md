@@ -96,6 +96,7 @@ Once installed, the Docker tab gives you **WebUI** (open the app), **Edit** (cha
 **Or copy the files** to the flash drive, so they show under *Add Container → Template → User templates*:
 
 ```bash
+mkdir -p /boot/config/plugins/dockerMan/templates-user
 cd /boot/config/plugins/dockerMan/templates-user
 curl -fsSL -o my-docrag-qdrant.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml
 curl -fsSL -o my-docrag.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml
@@ -103,10 +104,11 @@ curl -fsSL -o my-docrag.xml https://raw.githubusercontent.com/jayvenco/docrag/ma
 
 Then Docker tab → **Add Container** → pick `docrag-qdrant`, Apply; then `docrag`, fill in `QDRANT_URL`, Apply.
 
-**Template repository:** you can also add `https://github.com/jayvenco/docrag` under Docker →
-*Template Repositories*; Unraid then downloads the templates from `unraid/` itself.
-
-An empty `OLLAMA_URL` means Ollama on the Unraid server itself (`host.docker.internal:11434`, mapped by the template).
+An empty `OLLAMA_URL` means Ollama on the Unraid server itself (`host.docker.internal:11434`, mapped by the
+template). That works when Ollama runs as a Docker container with port 11434 published, or when a natively installed
+Ollama listens on the network (`OLLAMA_HOST=0.0.0.0`, keep port 11434 closed to the internet); Ollama's default
+`127.0.0.1` listener is not reachable from containers. A URL saved under **Settings → Models** always wins over
+the template value, so change it there if you saved one before.
 
 ### Docker Compose
 
