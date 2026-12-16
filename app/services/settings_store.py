@@ -34,6 +34,10 @@ SCHEMA: dict[str, tuple[type, Any, bool]] = {
     "top_k": (int, lambda: 6, False),
     "max_context_tokens": (int, lambda: 6000, False),
     "query_rewrite": (bool, lambda: True, False),
+    "rerank_mode": (str, lambda: "off", False),
+    "rerank_url": (str, lambda: "", False),
+    "rerank_model": (str, lambda: "", False),
+    "rerank_api_key": (str, lambda: "", True),
     "temperature": (float, lambda: 0.2, False),
     "max_answer_tokens": (int, lambda: 1500, False),
     "backup_enabled": (bool, lambda: env.backup_enabled, False),
@@ -54,8 +58,9 @@ LIMITS = {
     "backup_keep": (1, 100),
 }
 CHOICES = {"llm_provider": ("ollama", "openai", "anthropic"), "vision_provider": ("", "ollama", "openai", "anthropic"),
-           "image_mode": ("auto", "vision", "ocr")}
-URL_KEYS = ("qdrant_url", "ollama_url", "openai_base_url")
+           "image_mode": ("auto", "vision", "ocr"), "rerank_mode": ("off", "endpoint", "llm")}
+URL_KEYS = ("qdrant_url", "ollama_url", "openai_base_url", "rerank_url")
+OPTIONAL_URL_KEYS = ("rerank_url",)
 
 
 def _coerce(key: str, value: Any) -> Any:
@@ -86,6 +91,8 @@ def validate(key: str, value: Any) -> Any:
         raise ValueError(f"{key}: must be one of {', '.join(CHOICES[key])}")
     if key in URL_KEYS:
         v = v.rstrip("/")
+        if not v and key in OPTIONAL_URL_KEYS:
+            return v
         if not (v.startswith("http://") or v.startswith("https://")):
             raise ValueError(f"{key}: must start with http:// or https://")
     if key == "embedding_model" and not v:

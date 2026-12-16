@@ -40,8 +40,8 @@ Content-Type: application/json
 | | `GET /documents/{id}/chunks[?around=chunk_id]` | chunk text with `page`, `location`, `char_start/end` |
 | | `GET /documents/{id}/download` | original file (binary) |
 | | `POST /documents/{id}/reindex` | extract + embed again |
-| Search | `GET /projects/{id}/search?q=…&top_k=8` | hybrid (BM25 + vectors); `mode` tells which ran |
-| Chat | `POST /projects/{id}/chat` | `{question, conversation_id?, stream?}` → `{answer, sources[], conversation_id, message_id, provider, model, mode, warning, search_query, error}` (`search_query` is the rewritten query used for a follow-up, else empty) |
+| Search | `GET /projects/{id}/search?q=…&top_k=8&rerank=true` | hybrid (BM25 + vectors); `mode` tells which ran; `reranked` is true when the configured reranker reordered the results (`rerank_score` per result) |
+| Chat | `POST /projects/{id}/chat` | `{question, conversation_id?, stream?}` → `{answer, sources[], conversation_id, message_id, provider, model, mode, warning, search_query, reranked, error}` (`search_query` is the rewritten query used for a follow-up, else empty) |
 | Conversations | `GET /projects/{id}/conversations` | |
 | | `GET/PATCH/DELETE /conversations/{id}` | `PATCH {title}`; GET includes messages with sources |
 | Archives | `GET/POST /projects/{id}/sources` | `{name, kind: "folder"\|"smb", path, smb_host, smb_share, smb_username, smb_password, extensions, recursive, schedule: manual\|hourly\|daily\|weekly}` |

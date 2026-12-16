@@ -105,7 +105,7 @@
     return el;
   }
 
-  function updateAssistant(el, content, { sources, error, provider, model, streaming, warning, searchQuery } = {}) {
+  function updateAssistant(el, content, { sources, error, provider, model, streaming, warning, searchQuery, reranked } = {}) {
     if (sources) el._sources = sources;
     const cites = new Set((el._sources || []).map((s) => s.n));
     const bubble = $('.bubble', el);
@@ -115,7 +115,9 @@
     if (sources !== undefined) $('.src-wrap', el).innerHTML = sourcesHtml(el._sources);
     const meta = [];
     if (provider) meta.push(`<span class="badge plain">${esc(PROVIDER_NAMES[provider] || provider)} · ${esc(model)}</span>`);
-    if (warning) meta.push(`<span class="badge warn" title="${esc(warning)}">keyword search only</span>`);
+    if (warning && warning.includes('Vector search unavailable')) meta.push(`<span class="badge warn" title="${esc(warning)}">keyword search only</span>`);
+    if (warning && warning.includes('Reranking unavailable')) meta.push(`<span class="badge warn" title="${esc(warning)}">not reranked</span>`);
+    if (reranked) meta.push('<span class="badge plain" title="Sources were reordered by the reranker">reranked</span>');
     if (searchQuery) meta.push(`<span class="badge plain" title="Follow-up question rewritten for the search">searched: ${esc(searchQuery)}</span>`);
     if (meta.length) $('.msg-meta', el).innerHTML = meta.join('');
   }
@@ -191,7 +193,7 @@
           const ev = JSON.parse(chunk.slice(5));
           if (ev.type === 'meta') {
             meta = ev; convId = ev.conversation_id;
-            updateAssistant(el, text, { sources: ev.sources, provider: ev.provider, model: ev.model, streaming: true, warning: ev.warning, searchQuery: ev.search_query });
+            updateAssistant(el, text, { sources: ev.sources, provider: ev.provider, model: ev.model, streaming: true, warning: ev.warning, searchQuery: ev.search_query, reranked: ev.reranked });
             $('#chat-mode').textContent = ev.mode === 'hybrid' ? 'Hybrid search' : ev.mode === 'vector' ? 'Semantic search' : 'Keyword search';
           } else if (ev.type === 'token') {
             text += ev.text; updateAssistant(el, text, { streaming: true });
@@ -200,7 +202,7 @@
         }
       }
     } catch (err) { error = err.message; }
-    updateAssistant(el, text, { sources: meta.sources || [], error, provider: meta.provider, model: meta.model, warning: meta.warning, searchQuery: meta.search_query });
+    updateAssistant(el, text, { sources: meta.sources || [], error, provider: meta.provider, model: meta.model, warning: meta.warning, searchQuery: meta.search_query, reranked: meta.reranked });
     messagesEl.scrollTop = messagesEl.scrollHeight;
     busy = false; $('#send-btn').disabled = false; $('#question').focus();
     loadConversations();

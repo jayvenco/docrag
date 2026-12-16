@@ -92,6 +92,18 @@
     </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" name="query_rewrite"> Rewrite follow-up questions into a standalone search query (one extra short model call)</label>
   </div>
+  <div class="card card-pad section">
+    <div class="row"><h2>Reranking</h2><span class="spacer"></span><span class="badge" data-test-result="rerank">not tested</span></div>
+    <p class="small muted" style="margin:4px 0 14px">A reranker scores a wider set of search results against the question and keeps the best ones. Usually a clear quality gain for about 1–2 seconds per question. A dedicated reranker such as <code>BAAI/bge-reranker-v2-m3</code> (Hugging Face TEI, Infinity, llama.cpp server, vLLM, or Jina/Cohere) is fastest and most accurate; the chat model works without extra containers but is slower.</p>
+    <div class="form-grid">
+      <div class="field"><label class="label" for="rerank_mode">Reranker</label>
+        <select class="select" id="rerank_mode" name="rerank_mode"><option value="off">Off</option><option value="endpoint">Rerank API endpoint</option><option value="llm">Chat model (no extra service)</option></select></div>
+      <div class="field"><label class="label" for="rerank_url">Rerank URL <span class="faint">(endpoint mode)</span></label><input class="input" id="rerank_url" name="rerank_url" placeholder="http://192.168.1.10:8080/rerank"><span class="hint">Full URL, e.g. <code>…/rerank</code> (TEI) or <code>…/v1/rerank</code> (Infinity, llama.cpp, vLLM, Jina, Cohere).</span></div>
+      <div class="field"><label class="label" for="rerank_model">Model <span class="faint">(if the API needs one)</span></label><input class="input" id="rerank_model" name="rerank_model" placeholder="BAAI/bge-reranker-v2-m3"></div>
+      <div class="field"><label class="label" for="rerank_api_key">API key <span class="faint">(optional)</span></label><input class="input" id="rerank_api_key" name="rerank_api_key" type="password"></div>
+    </div>
+    <button type="button" class="btn btn-sm" data-test="rerank" style="margin-top:12px">Test (save first)</button>
+  </div>
 </section>
 
 <section id="s-appearance" role="tabpanel" aria-labelledby="t-appearance" class="hidden">

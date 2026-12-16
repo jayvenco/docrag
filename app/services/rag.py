@@ -8,7 +8,7 @@ from collections.abc import Iterator
 
 from app.database import SessionLocal
 from app.models import Conversation, Message, Project, utcnow
-from app.services import settings_store
+from app.services import rerank, settings_store
 from app.services.chunking import estimate_tokens
 from app.services.llm import LLMError, complete, resolve, stream_chat
 from app.services.search import hybrid_search
@@ -80,7 +80,8 @@ def build_context(hits: list[dict]) -> str:
 
 def public_source(h: dict) -> dict:
     return {k: h[k] for k in ("n", "chunk_id", "document_id", "filename", "kind", "url", "page", "location",
-                              "score", "keyword_rank", "vector_rank", "chunk_index")} | {"snippet": h["text"][:400]}
+                              "score", "keyword_rank", "vector_rank", "chunk_index")} | {"snippet": h["text"][:400],
+                                                                                "rerank_score": h.get("rerank_score")}
 
 
 def answer_stream(project_id: int, question: str, conversation_id: int | None = None) -> Iterator[dict]:
@@ -114,12 +115,15 @@ def answer_stream(project_id: int, question: str, conversation_id: int | None = 
         system = BASE_PROMPT + (f"\n\nProject instructions:\n{project.system_prompt}" if project.system_prompt else "")
 
     search_query = rewrite_query(question, history, provider, model)
-    result = hybrid_search(project_id, search_query, top_k)
+    result = hybrid_search(project_id, search_query, rerank.candidate_pool(top_k))
+    result.hits, rerank_warning = rerank.rerank(search_query, result.hits, top_k, provider, model)
+    reranked = rerank.enabled() and not rerank_warning and bool(result.hits)
+    result.warning = " ".join(w for w in (result.warning, rerank_warning) if w)
     result.hits = fit_budget(result.hits, settings_store.get("max_context_tokens"))
     sources = [public_source(h) for h in result.hits]
     yield {"type": "meta", "conversation_id": conv_id, "sources": sources, "mode": result.mode,
            "warning": result.warning, "provider": provider, "model": model,
-           "search_query": search_query if search_query != question else ""}
+           "search_query": search_query if search_query != question else "", "reranked": reranked}
 
     answer, error = "", ""
     if not result.hits:
