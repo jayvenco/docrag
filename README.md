@@ -76,13 +76,36 @@ templates so **Edit** in the Docker tab works. Optional variables: `HOST_PORT` (
 
 ### Unraid — templates
 
-1. Docker tab → **Add Container** → Template URL
-   `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml` → Apply
+DocRag ships two Unraid templates with their own icons: `docrag` (the app) and `docrag-qdrant` (the vector database).
+Once installed, the Docker tab gives you **WebUI** (open the app), **Edit** (change port, paths and variables),
+**Force update** / *apply update* (pulls the new `:latest` image) and **Remove**.
+
+**Install via Template URL** (Unraid 6.12+/7):
+
+1. Docker tab → **Add Container** → paste the template URL
+   `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml` → **Apply**
    (port 6333, storage `/mnt/user/appdata/docrag/qdrant`).
-2. Add a second container from `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml`.
-   Set `QDRANT_URL=http://<unraid-ip>:6333` and `OLLAMA_URL=http://<unraid-ip>:11434`; optionally map your
-   documents share to `/app/archive` (read-only).
-3. Open `http://<unraid-ip>:4949`.
+2. **Add Container** again with `https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml`.
+   Fill in `QDRANT_URL=http://<unraid-ip>:6333` (the only required field). Optional: map a documents share to
+   *Document archive* (`/app/archive`, read-only). Remote SMB/NFS shares mounted with Unassigned Devices
+   (`/mnt/remotes/...`) work too, the template uses the `ro,slave` mode for that. → **Apply**.
+3. Click the DocRag icon → **WebUI** (or open `http://<unraid-ip>:4949`), sign in with `admin` / `admin` and set
+   Ollama, models and API keys under **Settings**.
+
+**Or copy the files** to the flash drive, so they show under *Add Container → Template → User templates*:
+
+```bash
+cd /boot/config/plugins/dockerMan/templates-user
+curl -fsSL -o my-docrag-qdrant.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag-qdrant.xml
+curl -fsSL -o my-docrag.xml https://raw.githubusercontent.com/jayvenco/docrag/main/unraid/docrag.xml
+```
+
+Then Docker tab → **Add Container** → pick `docrag-qdrant`, Apply; then `docrag`, fill in `QDRANT_URL`, Apply.
+
+**Template repository:** you can also add `https://github.com/jayvenco/docrag` under Docker →
+*Template Repositories*; Unraid then downloads the templates from `unraid/` itself.
+
+An empty `OLLAMA_URL` means Ollama on the Unraid server itself (`host.docker.internal:11434`, mapped by the template).
 
 ### Docker Compose
 
